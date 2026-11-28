@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Columns3, ExternalLink, Guitar } from 'lucide-react';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
@@ -10,7 +10,7 @@ import { MetronomeDrawer } from '@/components/metronome-drawer';
 import { SaveNotice } from '@/components/save-notice';
 import { SongCard } from '@/components/song-card';
 import { VersionTabs } from '@/components/version-tabs';
-import { FitSheet } from '@/components/fit-sheet';
+import { FitColumns } from '@/components/fit-sheet';
 import { ChordGrid, ChordVisibility, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
 import { VideoTutorial } from '@/components/video-tutorial';
 import { CollapsibleCard } from '@/components/collapsible-card';
@@ -22,7 +22,7 @@ import { DEFAULT_BPM, DEFAULT_PRESET, PRESETS, isSilent, parsePattern, patternLa
 import { initialSpeed } from '@/lib/scroll-speed';
 import { useMetronome } from '@/lib/use-metronome';
 import { useAutosave } from '@/lib/use-autosave';
-import { useMediaQuery } from '@/lib/hooks';
+import { useMediaQuery, useStoredChoice } from '@/lib/hooks';
 
 // Every key is reachable within a tritone either way, so a wider range would only offer
 // duplicate spellings of the same pitch.
@@ -75,7 +75,19 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
   const [panel, setPanel] = useState(null);
   const [chord, setChord] = useState(null);
   const [stage, setStage] = useState(false);
-  const [fitted, setFitted] = useState(false);
+  // Como se vio la ultima vez (en este navegador): hoja normal o ajustada a la pantalla.
+  const [layout, setLayout] = useStoredChoice('chordy.sheet.layout', 'normal', ['normal', 'fit']);
+  const fitted = layout === 'fit';
+  const sheetTop = useRef(null);
+  const bar = useRef(null);
+  const [barHeight, setBarHeight] = useState(64);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return undefined;
+    const observer = new ResizeObserver(() => setBarHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // The grid lives in a drawer and the transport in the play bar, so the engine belongs to
   // whatever contains both.
@@ -170,15 +182,29 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
               />
             </div>
 
-            <div className="no-print hide-in-stage">
-              <button
-                type="button"
-                onClick={() => setFitted(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm hover:bg-accent"
-              >
-                <Columns3 className="size-4" />
-                Ajustar a la pantalla
-              </button>
+            <div className="no-print hide-in-stage flex items-center gap-2">
+              <Columns3 className="size-4 text-muted-foreground" />
+              <div role="radiogroup" aria-label="Vista de la hoja" className="flex rounded-xl bg-secondary p-1 text-sm">
+                {[
+                  ['normal', 'Normal'],
+                  ['fit', 'Ajustada a la pantalla'],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={layout === id}
+                    onClick={() => {
+                      setLayout(id);
+                      // Al pasar a ajustada, la hoja queda justo en pantalla; arriba siguen las herramientas.
+                      if (id === 'fit') requestAnimationFrame(() => sheetTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                    }}
+                    className={layout === id ? 'h-8 rounded-lg bg-background px-3 font-medium shadow-xs' : 'h-8 rounded-lg px-3 text-muted-foreground hover:text-foreground'}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <VersionTabs versions={versions} currentId={song.id} />
@@ -187,19 +213,31 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
 
             <ChordsCard chords={chords} shapes={shapes} prefs={prefs} onOpen={openChord} />
 
-            <SheetView
-              body={song.body}
-              transpose={transpose}
-              showChords={view === 'all'}
-              showLyrics
-              fontSize={fontSize}
-              onChord={openChord}
-            />
+            <div ref={sheetTop} className="scroll-mt-2" />
+            {fitted ? (
+              <FitColumns
+                body={song.body}
+                transpose={transpose}
+                showChords={view === 'all'}
+                onChord={openChord}
+                // Una pantalla justa: todo el alto menos la barra de abajo y un margen.
+                height={`calc(100dvh - ${barHeight}px - 1rem)`}
+              />
+            ) : (
+              <SheetView
+                body={song.body}
+                transpose={transpose}
+                showChords={view === 'all'}
+                showLyrics
+                fontSize={fontSize}
+                onChord={openChord}
+              />
+            )}
           </article>
         </div>
       </div>
 
-      <div className="no-print sticky bottom-0 z-30">
+      <div ref={bar} className="no-print sticky bottom-0 z-30">
         <SaveNotice failed={failed} onRetry={retry} className="absolute inset-x-0 bottom-full mb-2 px-4" />
 
         <PlayMode
@@ -214,10 +252,6 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
           onToggleMetronome={toggleMetronome}
         />
       </div>
-
-      {fitted ? (
-        <FitSheet song={song} transpose={transpose} showChords={view === 'all'} onChord={openChord} onClose={() => setFitted(false)} />
-      ) : null}
 
       <SongsDrawer {...panelProps('songs')} songs={songs} currentId={song.id} />
       <ChordDialog chord={chord} onClose={() => setChord(null)} shapes={shapes} songId={song.id} prefs={prefs} />
