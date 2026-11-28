@@ -6,7 +6,7 @@ import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { ArrowRight, CircleCheck, Loader2, MoveLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { sendSignInEmail, verifySignInCode } from '@/app/auth-actions';
+import { sendSignInEmail, signInWithPassword, verifySignInCode } from '@/app/auth-actions';
 import { resendWaitFor, usePendingSignIn } from '@/lib/pending-sign-in';
 import { cn } from '@/lib/utils';
 
@@ -62,6 +62,9 @@ function Resend({ email, sentAt, onSent }) {
 export function SignInForm({ notice = null, autoFocus = false, className }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  // Por defecto, email y contrasena; el codigo por email queda como alternativa.
+  const [withCode, setWithCode] = useState(false);
   const [pendingSignIn, setPendingSignIn] = usePendingSignIn();
   const sentTo = pendingSignIn?.email ?? null;
   const [code, setCode] = useState('');
@@ -96,6 +99,25 @@ export function SignInForm({ notice = null, autoFocus = false, className }) {
       }
       setCode('');
       setPendingSignIn({ email: result.email, sentAt: Date.now() });
+    });
+  };
+
+  const submitPassword = (event) => {
+    event.preventDefault();
+    acted.current = true;
+    setBanner(null);
+    setProblem(null);
+
+    startTransition(async () => {
+      const result = await signInWithPassword(email, password);
+      if (result?.error) {
+        setProblem(result.error);
+        setPassword('');
+        return;
+      }
+      setSignedIn(true);
+      router.push('/');
+      router.refresh();
     });
   };
 
@@ -209,6 +231,59 @@ export function SignInForm({ notice = null, autoFocus = false, className }) {
             Use a different email
           </Button>
         </div>
+      ) : !withCode ? (
+        <form onSubmit={submitPassword} noValidate className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor={`${id}-pw-email`} className="block text-sm font-medium">
+              Email
+            </label>
+            <input
+              id={`${id}-pw-email`}
+              type="email"
+              name="username"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (problem) setProblem(null);
+              }}
+              placeholder="you@example.com"
+              autoComplete="username"
+              autoFocus={autoFocus}
+              className="h-12 w-full rounded-xl border border-input bg-card px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor={`${id}-pw`} className="block text-sm font-medium">
+              Password
+            </label>
+            <input
+              id={`${id}-pw`}
+              type="password"
+              name="password"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (problem) setProblem(null);
+              }}
+              autoComplete="current-password"
+              aria-invalid={problem ? true : undefined}
+              className="h-12 w-full rounded-xl border border-input bg-card px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
+            />
+            {problem ? (
+              <p role="alert" className="text-sm text-destructive">
+                {problem}
+              </p>
+            ) : null}
+          </div>
+          <Button type="submit" className="h-12 w-full rounded-xl px-5 text-base" disabled={pending || !email || !password}>
+            {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+            Sign in
+            {pending ? null : <ArrowRight className="size-4" />}
+          </Button>
+          <Button type="button" variant="ghost" className="h-11 w-full rounded-xl" onClick={() => { setProblem(null); setWithCode(true); }}>
+            No password yet? Email me a code
+          </Button>
+        </form>
       ) : (
         <>
           {/* noValidate: the server's messages show inline under the field, not as browser bubbles. */}
@@ -252,6 +327,9 @@ export function SignInForm({ notice = null, autoFocus = false, className }) {
                   <ArrowRight className="size-4" />
                 </>
               )}
+            </Button>
+            <Button type="button" variant="ghost" className="h-11 w-full rounded-xl" onClick={() => { setProblem(null); setWithCode(false); }}>
+              Sign in with a password
             </Button>
           </form>
         </>

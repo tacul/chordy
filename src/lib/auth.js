@@ -55,8 +55,13 @@ export function getAuth() {
     baseURL: siteConfig.url,
     secret: process.env.AUTH_SECRET,
     database: getDb(),
+    // Usuario y contrasena (homelab): solo para cuentas que ya existen; la contrasena la define
+    // cada uno desde /account/password, con la sesion abierta.
     emailAndPassword: {
-      enabled: false,
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
     },
     // The last lock, behind both plugins' disableSignUp: whatever path tries to make an account,
     // the database refuses it while sign-up is closed.
