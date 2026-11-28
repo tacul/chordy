@@ -9,7 +9,7 @@ import { SheetView } from '@/components/sheet-view';
 const MIN_PX = 7;
 const MAX_PX = 40;
 
-export function FitColumns({ body, transpose, showChords, onChord, height }) {
+export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1 }) {
   const sheet = useRef(null);
   const anchor = useRef(null);
   const [tooLong, setTooLong] = useState(false);
@@ -43,9 +43,10 @@ export function FitColumns({ body, transpose, showChords, onChord, height }) {
       if (fits()) lo = mid;
       else hi = mid;
     }
-    el.style.setProperty('--sheet-size', `${lo / 16}rem`);
-    setTooLong(lo <= MIN_PX + 0.5 && !fits());
-  }, []);
+    // "Text size" hace de zoom sobre el ajuste: 100% = entra justo.
+    el.style.setProperty('--sheet-size', `${(lo * scale) / 16}rem`);
+    setTooLong(!fits());
+  }, [scale]);
 
   useLayoutEffect(() => {
     fit();
@@ -72,6 +73,16 @@ export function FitColumns({ body, transpose, showChords, onChord, height }) {
   return (
     <div ref={anchor}>
     <div style={{ height, ...(box ?? {}) }} className="flex flex-col">
+      {toolbar.length ? (
+        <div className="no-print mb-2 flex shrink-0 flex-wrap items-center justify-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-secondary/40 px-3 py-1.5">
+          {toolbar.map(({ label, control }) => (
+            <div key={label} className="flex items-center gap-2">
+              <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{label}</span>
+              {control}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {tooLong ? <p className="mb-1 text-xs text-muted-foreground">No entra entera: deslizá a los costados.</p> : null}
       <SheetView
         body={body}

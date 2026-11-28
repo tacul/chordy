@@ -222,6 +222,14 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
                 onChord={openChord}
                 // Una pantalla justa: todo el alto menos la barra de abajo y un margen.
                 height={`calc(100dvh - ${barHeight}px - 1rem)`}
+                // Las mismas herramientas de la tarjeta, a mano arriba de la hoja.
+                toolbar={[
+                  { label: song.songKey ? 'Key' : 'Transpose', control: transposeControl },
+                  { label: 'Metronome', control: metronomeControl },
+                  { label: 'Chords', control: chordsControl },
+                  { label: 'Text size', control: sizeControl },
+                ]}
+                scale={(fontSize ?? defaultFontSize) / defaultFontSize}
               />
             ) : (
               <SheetView
