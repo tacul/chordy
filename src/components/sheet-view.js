@@ -98,6 +98,8 @@ export function SheetView({
   // "Ajustar a la pantalla" (homelab): las lineas no se cortan y se agrupan en bloques (estrofas y
   // secciones) que nunca se parten entre columnas. El contenedor de columnas lo arma quien llama.
   columns = false,
+  // En columnas, permitir cortar lineas (una sola columna angosta): acordes sobre su silaba.
+  columnsWrap = false,
   sheetRef = null,
   sheetStyle = undefined,
 }) {
@@ -111,7 +113,7 @@ export function SheetView({
 
   // Pairing a chord with the lyric fragment beneath it is what allows a row to reflow,
   // but it only makes sense when both are on screen.
-  const paired = !columns && wrap && showChords && showLyrics;
+  const paired = (!columns || columnsWrap) && wrap && showChords && showLyrics;
 
   const rendered = [];
   // Para el modo columnas: que es cada cosa dibujada (seccion, linea o blanco).
@@ -162,7 +164,8 @@ export function SheetView({
 
     if (line.type === 'lyrics') {
       if (showLyrics) {
-        rendered.push(<div key={index} className={paired ? undefined : KEEP_SPACING}>{line.text}</div>);
+        // Una palabra sin cortes (una fila de puntos, una URL) no puede ensanchar la pagina.
+        rendered.push(<div key={index} className={paired ? "[overflow-wrap:anywhere]" : KEEP_SPACING}>{line.text}</div>);
       }
       continue;
     }
@@ -198,7 +201,7 @@ export function SheetView({
         // that scrolls. (A sideways box also scrolled up and down by the 4px the chords' tap areas
         // reach past the last line, and took the first swipe each way.)
         ref={sheetRef}
-        className={cn('chord-sheet min-w-0 font-mono text-sheet-foreground', columns && '[&_*]:whitespace-pre')}
+        className={cn('chord-sheet min-w-0 font-mono text-sheet-foreground', columns && !columnsWrap && '[&_*]:whitespace-pre')}
         style={sheetStyle ?? (fontSize ? { '--sheet-size': `${fontSize}rem` } : undefined)}
       >
         {content}

@@ -2,38 +2,49 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SheetView } from '@/components/sheet-view';
+import { cn } from '@/lib/utils';
 
-// Hoja "ajustada" (homelab): toda la cancion en el alto de una pantalla, en columnas, con el
-// tamaño de letra mas grande que entre. Va en el lugar de la hoja normal, entre las herramientas
-// de arriba y la barra de abajo, y se recalcula al girar el telefono o cambiar la ventana.
-const MIN_PX = 7;
-const MAX_PX = 40;
+// Hoja "ajustada" (homelab). Dos comportamientos, elegidos solos:
+// - "pantalla": si la cancion entra en una pantalla con letra legible, entra entera, en columnas,
+//   con el tamaño mas grande posible.
+// - "flujo": si no entra legible (cancion larga en un telefono) o se pide letra mas grande, usa
+//   todo el ancho con tantas columnas como quepan a ese tamaño y la pagina sigue hacia abajo
+//   (nunca hacia el costado). En una sola columna angosta, las lineas se cortan como en la vista
+//   normal, con los acordes sobre su silaba.
+const MIN_PX = 6;
+const MAX_PX = 44;
+// Por debajo de este tamaño ya no se lee: mejor seguir hacia abajo que achicar mas.
+const LEGIBLE_PX = 8.5;
 
-export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1 }) {
+export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1, basePx = 16 }) {
   const sheet = useRef(null);
   const anchor = useRef(null);
-  const [tooLong, setTooLong] = useState(false);
-  // La pagina centra todo en una columna angosta; la hoja ajustada se sale de ella y usa el ancho
-  // visible de la ventana (sin la barra de desplazamiento, para no generar scroll de costado).
   const [box, setBox] = useState(null);
-  const measure = useCallback(() => {
+  // Como se dibuja, junto con la "llave" de lo que se midio. Si la llave no coincide con la
+  // actual (cambio la cancion, el tono, la ventana...), se vuelve a medir.
+  const [layout, setLayout] = useState(null);
+  const [resizeTick, setResizeTick] = useState(0);
+
+  const longest = useMemo(() => Math.max(20, ...body.split('\n').map((l) => l.replace(/\s+$/, '').length)) + 2, [body]);
+  const charEm = 0.6;
+  const gapEm = 2.5;
+
+  // La hoja se sale de la columna angosta de la pagina y usa el ancho visible de la ventana.
+  const measureBox = useCallback(() => {
     const el = anchor.current;
     if (!el) return;
     const viewport = document.documentElement.clientWidth;
-    const left = el.getBoundingClientRect().left;
-    const gutter = viewport >= 640 ? 24 : 12;
+    const left = el.getBoundingClientRect().left - (box?.marginLeft ?? 0);
+    const gutter = viewport >= 640 ? 24 : 10;
     setBox((prev) => {
-      const next = { marginLeft: gutter - left, width: viewport - gutter * 2 };
+      const next = { marginLeft: Math.round(gutter - left), width: Math.round(viewport - gutter * 2) };
       return prev && prev.marginLeft === next.marginLeft && prev.width === next.width ? prev : next;
     });
-  }, []);
+  }, [box]);
 
-  // Ancho de columna: la linea mas larga (en caracteres de ancho fijo) y un poco de aire.
-  const longest = useMemo(() => Math.max(20, ...body.split('\n').map((l) => l.replace(/\s+$/, '').length)) + 2, [body]);
-
-  const fit = useCallback(() => {
+  const decide = useCallback((measuredKey) => {
     const el = sheet.current;
-    if (!el || !el.clientHeight) return;
+    if (!el || !el.clientHeight || !el.clientWidth) return;
     const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
     let lo = MIN_PX;
     let hi = MAX_PX;
@@ -43,67 +54,102 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
       if (fits()) lo = mid;
       else hi = mid;
     }
-    // "Text size" hace de zoom sobre el ajuste: 100% = entra justo.
-    el.style.setProperty('--sheet-size', `${(lo * scale) / 16}rem`);
-    setTooLong(!fits());
-  }, [scale]);
+    el.style.setProperty('--sheet-size', `${lo / 16}rem`);
+    const fitsAtAll = fits();
+    const floor = LEGIBLE_PX;
+    const width = el.clientWidth;
+    if (fitsAtAll && lo >= floor && scale <= 1.001) {
+      setLayout({ key: measuredKey, mode: 'screen', px: lo * scale });
+      return;
+    }
+    // Flujo: en pantalla ancha se mantiene la letra chica legible con varias columnas (lo mas
+    // parecido a "entra entera"); en el telefono, un tamaño comodo de leer de cerca.
+    const flowBase = width < 640 ? Math.max(basePx * 0.8, lo) : Math.max(lo, floor);
+    const px = flowBase * scale;
+    const colPx = longest * charEm * px;
+    const gapPx = gapEm * px;
+    const cols = Math.max(1, Math.floor((width + gapPx) / (colPx + gapPx)));
+    setLayout({ key: measuredKey, mode: 'flow', px, cols, wrap: cols === 1 && colPx > width });
+  }, [basePx, scale, longest]);
+
+  // Cualquier cambio vuelve a medir: primero se dibuja sin cortar lineas, se decide y se dibuja
+  // (todo antes de pintar, asi que no se ve el paso intermedio).
+  const key = JSON.stringify([transpose, showChords, body.length, height, scale, basePx, box, resizeTick]);
+  const measuring = !layout || layout.key !== key;
 
   useLayoutEffect(() => {
-    fit();
-  }, [fit, transpose, showChords, body, height]);
+    if (measuring) decide(key);
+  }, [measuring, decide, key]);
 
   useLayoutEffect(() => {
-    measure();
-  }, [measure]);
+    measureBox();
+    // Solo al montar; despues lo hace el resize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    const el = sheet.current;
-    if (!el) return undefined;
-    const observer = new ResizeObserver(() => fit());
-    observer.observe(el);
-    const onResize = () => measure();
-    window.addEventListener('resize', onResize);
-    document.fonts?.ready?.then(() => fit());
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', onResize);
+    let last = window.innerWidth;
+    let lastH = window.innerHeight;
+    const onResize = () => {
+      if (window.innerWidth === last && Math.abs(window.innerHeight - lastH) < 80) return; // la barra del navegador del telefono
+      last = window.innerWidth;
+      lastH = window.innerHeight;
+      measureBox();
+      setResizeTick((t) => t + 1);
     };
-  }, [fit, measure]);
+    window.addEventListener('resize', onResize);
+    document.fonts?.ready?.then(() => setResizeTick((t) => t + 1));
+    return () => window.removeEventListener('resize', onResize);
+  }, [measureBox]);
+
+  const flow = !measuring && layout.mode === 'flow';
+  const sheetStyle = measuring
+    ? { flex: '1 1 0', minHeight: 0, columnWidth: `${longest * charEm}em`, columnGap: `${gapEm}em`, columnFill: 'auto', overflow: 'hidden' }
+    : flow
+      ? {
+          '--sheet-size': `${layout.px / 16}rem`,
+          columnCount: layout.cols,
+          columnGap: `${gapEm}em`,
+          columnFill: 'balance',
+          columnRule: layout.cols > 1 ? '1px solid var(--border)' : undefined,
+        }
+      : {
+          '--sheet-size': `${layout.px / 16}rem`,
+          flex: '1 1 0',
+          minHeight: 0,
+          columnWidth: `${longest * charEm}em`,
+          columnGap: `${gapEm}em`,
+          columnFill: 'auto',
+          columnRule: '1px solid var(--border)',
+          overflow: 'hidden',
+        };
 
   return (
     <div ref={anchor}>
-    <div style={{ height, ...(box ?? {}) }} className="flex flex-col">
-      {toolbar.length ? (
-        <div className="no-print mb-2 flex shrink-0 flex-wrap items-center justify-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-secondary/40 px-3 py-1.5">
-          {toolbar.map(({ label, control }) => (
-            <div key={label} className="flex items-center gap-2">
-              <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{label}</span>
-              {control}
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {tooLong ? <p className="mb-1 text-xs text-muted-foreground">No entra entera: deslizá a los costados.</p> : null}
-      <SheetView
-        body={body}
-        transpose={transpose}
-        showChords={showChords}
-        showLyrics
-        columns
-        onChord={onChord}
-        sheetRef={sheet}
-        sheetStyle={{
-          flex: '1 1 0',
-          minHeight: 0,
-          columnWidth: `${longest * 0.6}em`,
-          columnGap: '2.5em',
-          columnFill: 'auto',
-          columnRule: '1px solid var(--border)',
-          overflowX: 'auto',
-          overflowY: 'hidden',
-        }}
-      />
-    </div>
+      <div style={{ ...(flow ? {} : { height }), ...(box ?? {}) }} className="flex flex-col">
+        {toolbar.length ? (
+          // Una fila donde entra; en el telefono, dos por dos y sin rotulos (todo a la vista).
+          <div className="no-print mb-2 grid shrink-0 grid-cols-2 place-items-center gap-1.5 rounded-xl border border-border bg-secondary/40 p-1.5 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:px-3">
+            {toolbar.map(({ label, control }) => (
+              <div key={label} className="flex min-w-0 items-center gap-2">
+                <span className="hidden text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:inline">{label}</span>
+                {control}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <SheetView
+          body={body}
+          transpose={transpose}
+          showChords={showChords}
+          showLyrics
+          columns
+          columnsWrap={Boolean(flow && layout.wrap)}
+          onChord={onChord}
+          sheetRef={sheet}
+          sheetStyle={sheetStyle}
+        />
+      </div>
     </div>
   );
 }

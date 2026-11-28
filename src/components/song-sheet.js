@@ -230,6 +230,7 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
                   { label: 'Text size', control: sizeControl },
                 ]}
                 scale={(fontSize ?? defaultFontSize) / defaultFontSize}
+                basePx={defaultFontSize * 16}
               />
             ) : (
               <SheetView
