@@ -161,6 +161,8 @@ export function SongImport({ allTags, shapes }) {
         bpm: song.bpm ?? '',
         mediaUrl: song.mediaUrl ?? '',
         tutorialUrl: song.tutorialUrl ?? '',
+        year: song.year ?? '',
+        language: song.language ?? '',
         body: song.body,
         sourceText: song.sourceText,
         sourceFormat: 'text',
