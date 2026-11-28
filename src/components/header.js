@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Compass } from 'lucide-react';
 import { Pick } from '@/components/pick';
 import { ModeToggle } from '@/components/mode-toggle';
 import { AccountMenu } from '@/components/account-menu';
@@ -16,6 +17,13 @@ export function Header({ email = null }) {
           {siteConfig.name}
         </Link>
         <div className="ml-auto flex items-center gap-0.5">
+          {email ? (
+            <Button asChild variant="ghost" size="icon" className="size-11 rounded-xl">
+              <Link href="/explore" aria-label="Explorar" title="Explorar">
+                <Compass className="size-5" />
+              </Link>
+            </Button>
+          ) : null}
           <Button asChild variant="ghost" size="icon" className="size-11 rounded-xl">
             <a href={siteConfig.links.github} target="_blank" rel="noopener noreferrer" aria-label="Chordy on GitHub" title="Chordy on GitHub">
               <GitHubMark className="size-5" />

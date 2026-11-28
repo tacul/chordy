@@ -94,6 +94,9 @@ export function SongEditor({ initial, allTags, converted, shapes, prefs }) {
     bpm: initial.bpm ?? '',
     mediaUrl: initial.mediaUrl ?? '',
     tutorialUrl: initial.tutorialUrl ?? '',
+    country: initial.country ?? '',
+    language: initial.language ?? '',
+    year: initial.year ?? '',
   }));
   const [body, setBody] = useState(initial.body ?? '');
   const [tags, setTags] = useState(initial.tags ?? []);
@@ -273,6 +276,11 @@ export function SongEditor({ initial, allTags, converted, shapes, prefs }) {
             </div>
             <Field label="Listen link" value={fields.mediaUrl} onChange={set('mediaUrl')} type="url" placeholder="https://" />
             <Field label="Tutorial link" value={fields.tutorialUrl} onChange={set('tutorialUrl')} type="url" placeholder="https://" />
+            <div className="grid grid-cols-3 gap-3 sm:col-span-2 sm:max-w-md">
+              <Field label="País" value={fields.country} onChange={set('country')} maxLength={2} placeholder="AR" hint="código" autoComplete="off" />
+              <Field label="Idioma" value={fields.language} onChange={set('language')} maxLength={3} placeholder="es" hint="código" autoComplete="off" />
+              <Field label="Año" value={fields.year} onChange={set('year')} inputMode="numeric" maxLength={4} placeholder="1985" />
+            </div>
           </div>
 
           <div className="space-y-1.5">

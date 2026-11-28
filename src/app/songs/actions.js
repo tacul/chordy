@@ -41,6 +41,12 @@ export async function saveSong(input) {
     bpm: number(input.bpm),
     mediaUrl: clean(input.mediaUrl),
     tutorialUrl: clean(input.tutorialUrl),
+    country: clean(input.country)?.toUpperCase().slice(0, 2) ?? null,
+    language: clean(input.language)?.toLowerCase().slice(0, 3) ?? null,
+    year: (() => {
+      const y = number(input.year);
+      return y && y >= 1000 && y <= 2100 ? y : null;
+    })(),
   };
 
   const tags = input.tags ?? [];

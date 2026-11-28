@@ -4,13 +4,15 @@ const SONG_COLUMNS = `
   id, title, artist, body, source_text AS sourceText, source_format AS sourceFormat,
   song_key AS songKey, transpose, capo, bpm, media_url AS mediaUrl,
   tutorial_url AS tutorialUrl, scroll_speed AS scrollSpeed, metronome, favourite,
+  country, language, year,
   created_at AS createdAt, updated_at AS updatedAt
 `;
 
 // What a list of songs shows — the library and the songs dialog — and nothing more: never the
 // sheets themselves, which would otherwise ship to the browser for every song on every visit.
 const LIST_COLUMNS = `
-  songs.id, title, artist, song_key AS songKey, favourite, songs.created_at AS createdAt
+  songs.id, title, artist, song_key AS songKey, favourite, songs.created_at AS createdAt,
+  country, language, year
 `;
 
 const SQL = {
@@ -92,16 +94,17 @@ const WRITE = {
   insert: `
     INSERT INTO songs (
       user_id, title, artist, body, source_text, source_format,
-      song_key, capo, bpm, media_url, tutorial_url
+      song_key, capo, bpm, media_url, tutorial_url, country, language, year
     ) VALUES (
       @userId, @title, @artist, @body, @sourceText, @sourceFormat,
-      @songKey, @capo, @bpm, @mediaUrl, @tutorialUrl
+      @songKey, @capo, @bpm, @mediaUrl, @tutorialUrl, @country, @language, @year
     )
   `,
   update: `
     UPDATE songs SET
       title = @title, artist = @artist, body = @body, song_key = @songKey,
       capo = @capo, bpm = @bpm, media_url = @mediaUrl, tutorial_url = @tutorialUrl,
+      country = @country, language = @language, year = @year,
       updated_at = @updatedAt
     WHERE id = @id AND user_id = @userId
   `,
@@ -152,9 +155,11 @@ function pruneTags(userId) {
   prepared(WRITE.pruneTags).run(userId);
 }
 
+const DETAIL_DEFAULTS = { country: null, language: null, year: null };
+
 export function createSong(userId, fields, tags = []) {
   return getDb().transaction(() => {
-    const { lastInsertRowid } = prepared(WRITE.insert).run({ userId, ...fields });
+    const { lastInsertRowid } = prepared(WRITE.insert).run({ userId, ...DETAIL_DEFAULTS, ...fields });
     applyTags(userId, lastInsertRowid, tags);
     return Number(lastInsertRowid);
   })();
@@ -162,7 +167,7 @@ export function createSong(userId, fields, tags = []) {
 
 export function updateSong(userId, id, fields, tags = []) {
   getDb().transaction(() => {
-    prepared(WRITE.update).run({ userId, id: Number(id), updatedAt: Date.now(), ...fields });
+    prepared(WRITE.update).run({ userId, id: Number(id), updatedAt: Date.now(), ...DETAIL_DEFAULTS, ...fields });
     applyTags(userId, Number(id), tags);
   })();
 }
