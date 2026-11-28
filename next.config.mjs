@@ -2,6 +2,8 @@
 const nextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // Subida de archivos en /api/import: el proxy corta en silencio lo que pase de este tamano.
+  experimental: { proxyClientMaxBodySize: "110mb" },
   devIndicators: false,
   async headers() {
     return [

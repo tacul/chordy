@@ -216,8 +216,19 @@ export function SongEditor({ initial, allTags, converted, shapes, prefs }) {
           {converted ? (
             <p className="flex items-start gap-2 rounded-xl bg-secondary p-3 text-sm">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brand" />
-              Converted from ChordPro. Check the spacing before you create the song — this is the only step that can
-              change it.
+              {converted === true ? (
+                <>
+                  Converted from ChordPro. Check the spacing before you create the song — this is the only step that can
+                  change it.
+                </>
+              ) : (
+                <span>
+                  Importado desde {converted.origin}. Revisalo antes de crear la cancion.
+                  {converted.warnings?.length ? (
+                    <span className="mt-1 block text-muted-foreground">{converted.warnings.join("; ")}</span>
+                  ) : null}
+                </span>
+              )}
             </p>
           ) : null}
 
