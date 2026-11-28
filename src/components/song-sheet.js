@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Guitar } from 'lucide-react';
+import { Columns3, ExternalLink, Guitar } from 'lucide-react';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
 import { SongsDrawer } from '@/components/songs-drawer';
@@ -10,6 +10,7 @@ import { MetronomeDrawer } from '@/components/metronome-drawer';
 import { SaveNotice } from '@/components/save-notice';
 import { SongCard } from '@/components/song-card';
 import { VersionTabs } from '@/components/version-tabs';
+import { FitSheet } from '@/components/fit-sheet';
 import { ChordGrid, ChordVisibility, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
 import { VideoTutorial } from '@/components/video-tutorial';
 import { CollapsibleCard } from '@/components/collapsible-card';
@@ -74,6 +75,7 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
   const [panel, setPanel] = useState(null);
   const [chord, setChord] = useState(null);
   const [stage, setStage] = useState(false);
+  const [fitted, setFitted] = useState(false);
 
   // The grid lives in a drawer and the transport in the play bar, so the engine belongs to
   // whatever contains both.
@@ -168,6 +170,17 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
               />
             </div>
 
+            <div className="no-print hide-in-stage">
+              <button
+                type="button"
+                onClick={() => setFitted(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm hover:bg-accent"
+              >
+                <Columns3 className="size-4" />
+                Ajustar a la pantalla
+              </button>
+            </div>
+
             <VersionTabs versions={versions} currentId={song.id} />
 
             <VideoTutorial url={song.tutorialUrl} />
@@ -201,6 +214,10 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
           onToggleMetronome={toggleMetronome}
         />
       </div>
+
+      {fitted ? (
+        <FitSheet song={song} transpose={transpose} showChords={view === 'all'} onChord={openChord} onClose={() => setFitted(false)} />
+      ) : null}
 
       <SongsDrawer {...panelProps('songs')} songs={songs} currentId={song.id} />
       <ChordDialog chord={chord} onClose={() => setChord(null)} shapes={shapes} songId={song.id} prefs={prefs} />

@@ -95,6 +95,11 @@ export function SheetView({
   // A page that keeps its own chord dialog (the song page, shared with its chord card) takes the
   // tap; anywhere else the sheet opens a dialog of its own.
   onChord = null,
+  // "Ajustar a la pantalla" (homelab): las lineas no se cortan y se agrupan en bloques (estrofas y
+  // secciones) que nunca se parten entre columnas. El contenedor de columnas lo arma quien llama.
+  columns = false,
+  sheetRef = null,
+  sheetStyle = undefined,
 }) {
   const [chord, setChord] = useState(null);
   const select = onChord ?? setChord;
@@ -106,9 +111,16 @@ export function SheetView({
 
   // Pairing a chord with the lyric fragment beneath it is what allows a row to reflow,
   // but it only makes sense when both are on screen.
-  const paired = wrap && showChords && showLyrics;
+  const paired = !columns && wrap && showChords && showLyrics;
 
   const rendered = [];
+  // Para el modo columnas: que es cada cosa dibujada (seccion, linea o blanco).
+  const kinds = [];
+  const push = rendered.push.bind(rendered);
+  rendered.push = (node, kind = 'line') => {
+    kinds.push(kind);
+    return push(node);
+  };
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
 
@@ -120,6 +132,7 @@ export function SheetView({
         >
           {line.label}
         </div>,
+        'section',
       );
       continue;
     }
@@ -154,7 +167,28 @@ export function SheetView({
       continue;
     }
 
-    rendered.push(<div key={index} className={showChords && showLyrics ? 'h-4' : 'h-2'} />);
+    rendered.push(<div key={index} className={showChords && showLyrics ? 'h-4' : 'h-2'} />, 'blank');
+  }
+
+  let content = rendered;
+  if (columns) {
+    const blocks = [];
+    let current = [];
+    const close = () => {
+      if (current.length) blocks.push(current);
+      current = [];
+    };
+    rendered.forEach((node, i) => {
+      if (kinds[i] === 'blank') return close();
+      if (kinds[i] === 'section') close();
+      current.push(node);
+    });
+    close();
+    content = blocks.map((block, i) => (
+      <div key={`b${i}`} className="mb-[1.1em] break-inside-avoid [&>div:first-child]:mt-0">
+        {block}
+      </div>
+    ));
   }
 
   return (
@@ -163,10 +197,11 @@ export function SheetView({
         // Not a scroll box in either direction: every line wraps, so the page is the one thing
         // that scrolls. (A sideways box also scrolled up and down by the 4px the chords' tap areas
         // reach past the last line, and took the first swipe each way.)
-        className="chord-sheet min-w-0 font-mono text-sheet-foreground"
-        style={fontSize ? { '--sheet-size': `${fontSize}rem` } : undefined}
+        ref={sheetRef}
+        className={cn('chord-sheet min-w-0 font-mono text-sheet-foreground', columns && '[&_*]:whitespace-pre')}
+        style={sheetStyle ?? (fontSize ? { '--sheet-size': `${fontSize}rem` } : undefined)}
       >
-        {rendered}
+        {content}
       </div>
 
       {onChord ? null : (
