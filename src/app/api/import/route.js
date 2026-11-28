@@ -1,7 +1,7 @@
 // Importar canciones desde archivos o una direccion web, con el importador del homelab
 // (/opt/chordy/importer). Corre como proceso aparte para no meter su codigo en el bundle.
 import { spawn } from 'node:child_process';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { sessionFor } from '@/lib/session';
@@ -57,6 +57,8 @@ export async function POST(request) {
   const tag = String(form.get('tag') || '').trim().slice(0, 40);
   const url = String(form.get('url') || '').trim();
   const files = form.getAll('files').filter((f) => typeof f === 'object' && f && typeof f.arrayBuffer === 'function');
+  // Fecha de modificacion que informa el navegador, para ordenar por "Recently added".
+  const mtimes = form.getAll('mtimes').map((m) => Number(m));
 
   if (!url && files.length === 0) return Response.json({ error: 'Falta un archivo o una direccion.' }, { status: 400 });
   if (url && !/^https?:\/\/[^\s]+$/i.test(url)) return Response.json({ error: 'La direccion tiene que empezar con http:// o https://' }, { status: 400 });
@@ -81,6 +83,8 @@ export async function POST(request) {
         while (used.has(name)) name = `${i}-${name}`;
         used.add(name);
         await writeFile(join(upload, name), Buffer.from(await f.arrayBuffer()));
+        const t = mtimes[i];
+        if (Number.isFinite(t) && t > 0 && t <= Date.now() + 86400000) await utimes(join(upload, name), new Date(), new Date(t));
       }
       inputs.push(upload);
     }

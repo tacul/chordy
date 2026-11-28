@@ -35,7 +35,10 @@ async function callImport({ files = [], url = '', mode = 'preview', tag = '' }) 
   form.set('mode', mode);
   if (url) form.set('url', url);
   if (tag) form.set('tag', tag);
-  for (const f of files) form.append('files', f, f.name);
+  for (const f of files) {
+    form.append('files', f, f.name);
+    form.append('mtimes', String(f.lastModified ?? ''));
+  }
   const res = await fetch('/api/import', { method: 'POST', body: form });
   const data = await res.json().catch(() => ({ error: `Error ${res.status}` }));
   if (!res.ok || data.error) throw new Error(data.error || `Error ${res.status}`);
