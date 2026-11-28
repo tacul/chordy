@@ -12,7 +12,7 @@ const SONG_COLUMNS = `
 // sheets themselves, which would otherwise ship to the browser for every song on every visit.
 const LIST_COLUMNS = `
   songs.id, title, artist, song_key AS songKey, favourite, songs.created_at AS createdAt,
-  country, language, year
+  country, language, year, capo
 `;
 
 const SQL = {

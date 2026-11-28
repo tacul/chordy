@@ -9,6 +9,7 @@ import { PlayMode } from '@/components/play-mode';
 import { MetronomeDrawer } from '@/components/metronome-drawer';
 import { SaveNotice } from '@/components/save-notice';
 import { SongCard } from '@/components/song-card';
+import { VersionTabs } from '@/components/version-tabs';
 import { ChordGrid, ChordVisibility, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
 import { VideoTutorial } from '@/components/video-tutorial';
 import { CollapsibleCard } from '@/components/collapsible-card';
@@ -60,7 +61,7 @@ function ChordsCard({ chords, shapes, prefs, onOpen }) {
  * the text size; the tutorial and the song's chords, both folded; then the sheet. What is used while
  * playing is in the play bar, and a chord tapped in the sheet opens its shapes.
  */
-export function SongSheet({ song, shapes, prefs, songs }) {
+export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
   const narrow = useMediaQuery('(max-width: 639px)');
   const defaultFontSize = narrow ? 0.9375 : 1.0625;
 
@@ -166,6 +167,8 @@ export function SongSheet({ song, shapes, prefs, songs }) {
                 sizeControl={sizeControl}
               />
             </div>
+
+            <VersionTabs versions={versions} currentId={song.id} />
 
             <VideoTutorial url={song.tutorialUrl} />
 
