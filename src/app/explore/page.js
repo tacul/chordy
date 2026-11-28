@@ -7,8 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function ExplorePage() {
   const userId = await requireUserId();
-  const songs = listSongs(userId).map(({ id, title, artist, songKey, country, language, year, favourite }) => ({
-    id, title, artist, songKey, country, language, year, favourite,
+  const songs = listSongs(userId).map(({ id, title, artist, songKey, country, language, year, favourite, createdAt }) => ({
+    id, title, artist, songKey, country, language, year, favourite, createdAt,
   }));
   return <Explore songs={songs} />;
 }
