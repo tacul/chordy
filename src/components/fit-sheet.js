@@ -11,7 +11,22 @@ const MAX_PX = 40;
 
 export function FitColumns({ body, transpose, showChords, onChord, height }) {
   const sheet = useRef(null);
+  const anchor = useRef(null);
   const [tooLong, setTooLong] = useState(false);
+  // La pagina centra todo en una columna angosta; la hoja ajustada se sale de ella y usa el ancho
+  // visible de la ventana (sin la barra de desplazamiento, para no generar scroll de costado).
+  const [box, setBox] = useState(null);
+  const measure = useCallback(() => {
+    const el = anchor.current;
+    if (!el) return;
+    const viewport = document.documentElement.clientWidth;
+    const left = el.getBoundingClientRect().left;
+    const gutter = viewport >= 640 ? 24 : 12;
+    setBox((prev) => {
+      const next = { marginLeft: gutter - left, width: viewport - gutter * 2 };
+      return prev && prev.marginLeft === next.marginLeft && prev.width === next.width ? prev : next;
+    });
+  }, []);
 
   // Ancho de columna: la linea mas larga (en caracteres de ancho fijo) y un poco de aire.
   const longest = useMemo(() => Math.max(20, ...body.split('\n').map((l) => l.replace(/\s+$/, '').length)) + 2, [body]);
@@ -36,17 +51,27 @@ export function FitColumns({ body, transpose, showChords, onChord, height }) {
     fit();
   }, [fit, transpose, showChords, body, height]);
 
+  useLayoutEffect(() => {
+    measure();
+  }, [measure]);
+
   useEffect(() => {
     const el = sheet.current;
     if (!el) return undefined;
     const observer = new ResizeObserver(() => fit());
     observer.observe(el);
+    const onResize = () => measure();
+    window.addEventListener('resize', onResize);
     document.fonts?.ready?.then(() => fit());
-    return () => observer.disconnect();
-  }, [fit]);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
+  }, [fit, measure]);
 
   return (
-    <div style={{ height }} className="flex flex-col">
+    <div ref={anchor}>
+    <div style={{ height, ...(box ?? {}) }} className="flex flex-col">
       {tooLong ? <p className="mb-1 text-xs text-muted-foreground">No entra entera: deslizá a los costados.</p> : null}
       <SheetView
         body={body}
@@ -67,6 +92,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height }) {
           overflowY: 'hidden',
         }}
       />
+    </div>
     </div>
   );
 }
