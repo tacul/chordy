@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, ListMusic, Trash2, WifiOff, Music2, Play, Search, Star, Wrench } from 'lucide-react';
+import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, ListMusic, ScanSearch, Sparkles, Trash2, UserSearch, WifiOff, Music2, Play, Search, Star, Wrench } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
 import { Button } from '@/components/ui/button';
 import {
@@ -97,7 +98,7 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs, trashCount = 0 }) {
+export function SongList({ songs, trashCount = 0, reviewCount = 0 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
@@ -125,6 +126,17 @@ export function SongList({ songs, trashCount = 0 }) {
   );
 
   const searching = query.trim() !== '';
+
+  // Also search inside the lyrics. The answer is kept with the text it answered, so an old answer
+  // never shows under a newer query.
+  const [lyricHits, setLyricHits] = useState({ q: '', hits: [] });
+  const typed = query.trim();
+  useEffect(() => {
+    if (typed.length < 4) return undefined;
+    let live = true;
+    const timer = setTimeout(() => searchLyricsAction(typed).then((hits) => live && setLyricHits({ q: typed, hits })).catch(() => {}), 350);
+    return () => { live = false; clearTimeout(timer); };
+  }, [typed]);
 
   // Seleccion y edicion masiva.
   const [selecting, setSelecting] = useState(false);
@@ -178,7 +190,7 @@ export function SongList({ songs, trashCount = 0 }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search songs, artists, tags"
+            placeholder="Search songs, artists, tags, lyrics"
             aria-label="Search songs"
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
@@ -226,6 +238,24 @@ export function SongList({ songs, trashCount = 0 }) {
               <Link href="/songs/new">
                 <FolderUp className="size-4" />
                 Import files or a folder
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/review">
+                <ScanSearch className="size-4" />
+                Review imports{reviewCount ? ` (${reviewCount})` : ''}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/artists">
+                <UserSearch className="size-4" />
+                Fill in artists
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/rules">
+                <Sparkles className="size-4" />
+                Smart tags
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11 gap-2">
@@ -315,6 +345,22 @@ export function SongList({ songs, trashCount = 0 }) {
           ))}
         </SongRows>
       )}
+
+      {lyricHits.q === typed && typed.length >= 4 && lyricHits.hits.filter((h) => !results.some((r) => r.id === h.id)).length > 0 ? (
+        <section aria-label="Found in the lyrics" className="space-y-2">
+          <h2 className="text-sm font-medium text-muted-foreground">In the lyrics</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {lyricHits.hits.filter((h) => !results.some((r) => r.id === h.id)).map((hit) => (
+              <li key={hit.id}>
+                <Link href={`/songs/${hit.id}`} className="block px-3 py-2.5 hover:bg-accent">
+                  <span className="block truncate font-medium">{hit.title}<span className="font-normal text-muted-foreground">{hit.artist && hit.artist !== 'Unknown' ? ` · ${hit.artist}` : ''}</span></span>
+                  <span className="block truncate text-sm text-muted-foreground italic">“{hit.snippet}”</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {selecting ? (
         <>

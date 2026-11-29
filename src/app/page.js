@@ -9,6 +9,8 @@ import { SiteFooter } from '@/components/site-footer';
 import { currentUserId } from '@/lib/session';
 import { listSongs } from '@/lib/songs';
 import { trashCount } from '@/lib/trash';
+import { applyRulesSometimes } from '@/lib/tag-rules';
+import { reviewCount } from '@/lib/review';
 
 // Per-user, or the public landing page for nobody: there is nothing to prerender either way.
 export const dynamic = 'force-dynamic';
@@ -18,6 +20,8 @@ export default async function HomePage({ searchParams }) {
   // A sign-in link that no longer works comes back here with `?error=`.
   if (!userId) return <Landing linkFailed={Boolean((await searchParams).error)} />;
 
+  // Rules also catch what the background tools changed (country, year) since the last visit.
+  applyRulesSometimes(userId);
   const songs = listSongs(userId);
 
   return (
@@ -35,7 +39,7 @@ export default async function HomePage({ searchParams }) {
 
         <InstallHint />
 
-        <SongList songs={songs} trashCount={trashCount(userId)} />
+        <SongList songs={songs} trashCount={trashCount(userId)} reviewCount={reviewCount(userId)} />
       </Page>
       <SiteFooter />
     </div>

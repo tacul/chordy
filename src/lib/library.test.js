@@ -177,3 +177,72 @@ test('deleting a song removes it from setlists; deleting a setlist keeps the son
   setlists.deleteSetlist(U, id);
   assert.ok(songs.getSong(U, b));
 });
+
+const lyricsSearch = await import('./lyrics-search.js');
+const review = await import('./review.js');
+const artists = await import('./artist-lookup.js');
+const rules = await import('./tag-rules.js');
+
+test('lyrics search finds words inside the lyrics, ignores chords and accents', () => {
+  add('Findable', 'Am G\nla luna cambia de sombrero cada noche\nC D\nbajo el cielo del camino\n');
+  add('Other', sheet('nothing to see in this other song really'));
+  const hits = lyricsSearch.searchLyrics(U, 'Sombrero  NOCHE');
+  assert.equal(hits[0].title, 'Findable');
+  assert.ok(hits[0].snippet.includes('sombrero'));
+  assert.equal(lyricsSearch.searchLyrics(U, 'Am').length, 0, 'chords are not lyrics and short queries are ignored');
+  assert.ok(lyricsSearch.searchLyrics(U, 'camino cielo').some((h) => h.title === 'Findable'), 'loose words match too');
+  const [exact] = lyricsSearch.searchLyrics(U, 'cielo del camino');
+  assert.equal(exact.score, 2);
+});
+
+test('review flags unknown chords, odd titles and missing artists, and can mark songs fine', () => {
+  const bad = add('Mi cancion Crd.', 'Cxyz9 G\nesta linea tiene un acorde raro de verdad\n');
+  const summary = review.reviewSummary(U, 'odd-title');
+  assert.ok(summary.items.some((i) => i.id === bad));
+  assert.ok(review.reviewSummary(U, 'unknown-chords').items.some((i) => i.id === bad));
+  assert.equal(review.quickFix(U, bad, { title: 'Mi cancion', artist: 'Alguien', songKey: 'Am' }), null);
+  assert.equal(songs.getSong(U, bad).artist, 'Alguien');
+  assert.equal(songs.getSong(U, bad).songKey, 'Am');
+  assert.ok(review.quickFix(U, bad, { songKey: 'H' }), 'a bad key is refused');
+  review.markReviewed(U, [bad]);
+  assert.ok(!review.reviewSummary(U, 'unknown-chords').items.some((i) => i.id === bad));
+});
+
+test('artist lookup: weird artists, title cleaning and proposals from candidates', () => {
+  assert.ok(artists.weirdArtist('Unknown') && artists.weirdArtist('Tab Nutz Org') && artists.weirdArtist('Cerati, Gustavo'));
+  assert.ok(!artists.weirdArtist('Luis Alberto Spinetta'));
+  assert.equal(artists.cleanTitle('Boyzone -Father and Son Crd'), 'Father and Son');
+  assert.equal(artists.cleanTitle('Redbone (en A, capo 1)'), 'Redbone');
+  const ours = new Set('somewhere over the rainbow way up high there is a land that heard of once in lullaby'.split(' ').filter((w) => w.length >= 3));
+  const theirs = (artistName, text) => ({ artistName, trackName: 'T', plainLyrics: text });
+  const same = 'Somewhere over the rainbow, way up high. There is a land that I heard of once in a lullaby';
+  const proposal = artists.pickProposal(ours, [theirs('Judy Garland', same), theirs('Other Band', 'completely different words here that match nothing at all')]);
+  assert.equal(proposal.artist, 'Judy Garland');
+  assert.equal(proposal.ambiguous, false);
+  assert.equal(artists.pickProposal(ours, [theirs('X', 'unrelated lyrics only')]), null);
+  assert.equal(artists.pickProposal(ours, [theirs('Judy Garland', same), theirs('Cover Artist', same)]).ambiguous, true, 'covers are flagged');
+  assert.equal(artists.pickProposal(new Set(['few']), [theirs('A', same)]), null, 'too little lyrics to judge');
+});
+
+test('smart tags add a tag to matching songs, never remove, and previews first', () => {
+  const old = add('Rule old', sheet('rule test lyrics number one with enough words'), { year: 1975, country: 'AR' });
+  const young = add('Rule young', sheet('rule test lyrics number two with enough words'), { year: 2005, country: 'AR' });
+  const preview = rules.previewRule(U, { tag: 'seventies', conditions: [{ field: 'year', op: '<', value: '1980' }, { field: 'country', op: 'is', value: 'ar' }] });
+  assert.ok(preview.matching >= 1 && preview.newlyTagged >= 1);
+  const id = rules.saveRule(U, { tag: 'seventies', conditions: [{ field: 'year', op: '<', value: '1980' }, { field: 'country', op: 'is', value: 'AR' }] });
+  assert.ok(id);
+  const result = rules.applyRules(U);
+  assert.ok(result.added >= 1);
+  assert.ok(songs.getSong(U, old).tags.includes('seventies'));
+  assert.ok(!songs.getSong(U, young).tags.includes('seventies'));
+  assert.equal(rules.applyRules(U).added, 0, 'applying again changes nothing');
+  // A new matching song is tagged as soon as it is created.
+  const another = add('Rule new', sheet('rule test lyrics number three with enough words'), { year: 1969, country: 'AR' });
+  assert.ok(songs.getSong(U, another).tags.includes('seventies'));
+  // Tags added by hand stay when the rule stops matching.
+  songs.bulkUpdateSongs(U, [old], { year: 2010 });
+  assert.ok(songs.getSong(U, old).tags.includes('seventies'));
+  rules.setRuleEnabled(U, id, false);
+  const late = add('Rule late', sheet('rule test lyrics number four with enough words'), { year: 1960, country: 'AR' });
+  assert.ok(!songs.getSong(U, late).tags.includes('seventies'), 'a disabled rule does nothing');
+});

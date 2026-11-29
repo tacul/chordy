@@ -1,6 +1,7 @@
 import { getDb, prepared } from './db.js';
 import { trashSongs } from './trash.js';
 import { recordHistory } from './history.js';
+import { applyRules } from './tag-rules.js';
 
 const SONG_COLUMNS = `
   id, title, artist, body, source_text AS sourceText, source_format AS sourceFormat,
@@ -163,6 +164,7 @@ export function createSong(userId, fields, tags = []) {
   return getDb().transaction(() => {
     const { lastInsertRowid } = prepared(WRITE.insert).run({ userId, ...DETAIL_DEFAULTS, ...fields });
     applyTags(userId, lastInsertRowid, tags);
+    applyRules(userId, [lastInsertRowid]);
     return Number(lastInsertRowid);
   })();
 }
@@ -172,6 +174,7 @@ export function updateSong(userId, id, fields, tags = []) {
     recordHistory(userId, id, fields);
     prepared(WRITE.update).run({ userId, id: Number(id), updatedAt: Date.now(), ...DETAIL_DEFAULTS, ...fields });
     applyTags(userId, Number(id), tags);
+    applyRules(userId, [Number(id)]);
   })();
 }
 
@@ -209,6 +212,7 @@ export function bulkUpdateSongs(userId, ids, changes) {
       prepared('UPDATE songs SET updated_at = ? WHERE id = ? AND user_id = ?').run(Date.now(), id, userId);
     }
     pruneTags(userId);
+    applyRules(userId, owned);
     return owned.length;
   })();
 }
