@@ -1,6 +1,8 @@
 # Fork changelog
 
 ## Unreleased
+- Setlists with their own key and capo per song; print/PDF; offline reader; quiet capo suggestion.
+- Lyrics search, import review, artist lookup (LRCLIB), smart tags; migrations `0010` and `0011`.
 - Trash (30 days) and per-song history; migration `0009_trash_history.sql`.
 - `TRUSTED_ORIGINS` / `INSECURE_COOKIES` to use HTTPS and LAN http side by side.
 - Tests for the fork's library functions (`src/lib/library.test.js`) and a CI workflow.
