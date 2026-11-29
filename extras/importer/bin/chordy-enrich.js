@@ -182,6 +182,15 @@ const pending = auto ? rows.filter((s) => state[s.id] !== signature(s)) : rows;
 if (auto && pending.length === 0) process.exit(0);
 rows.length = 0;
 rows.push(...pending);
+// Pasadas cortas en modo automatico: el estado se guarda seguido y una pasada no pasa de 120 canciones,
+// asi que si el servicio tarda o falla no se pierde el avance ni se vuelve a empezar de cero.
+if (auto && rows.length > 120) rows.length = 120;
+const saveState = () => {
+  const tmp = `${STATE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(state));
+  renameSync(tmp, STATE);
+};
+let errorsInRow = 0;
 const report = [];
 let n = 0;
 for (const s of rows) {
@@ -219,13 +228,15 @@ for (const s of rows) {
   // Con MusicBrainz apagado no se marca como revisada: al volver a encenderlo se completa.
   if (!out.notes.some((x) => x.startsWith('error')) && !mbOffForSong) state[s.id] = signature(s);
   report.push(out);
+  errorsInRow = out.notes.some((x) => x.startsWith('error')) ? errorsInRow + 1 : 0;
+  if (auto && n % 10 === 0) saveState();
+  if (auto && errorsInRow >= 5) {
+    process.stderr.write('MusicBrainz no responde: se corta esta pasada y se sigue en la proxima\n');
+    break;
+  }
 }
 
-{
-  const tmp = `${STATE}.tmp`;
-  writeFileSync(tmp, JSON.stringify(state));
-  renameSync(tmp, STATE);
-}
+saveState();
 if (auto) {
   for (const r of report) process.stdout.write(`${r.title} / ${r.artist ?? '-'}: pais ${r.country ?? '-'}, idioma ${r.language ?? '-'}, año ${r.year ?? '-'}${r.notes.length ? ` (${r.notes.join('; ')})` : ''}\n`);
   process.exit(0);
