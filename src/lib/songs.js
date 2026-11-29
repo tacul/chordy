@@ -181,7 +181,7 @@ export function deleteSong(userId, id) {
 }
 
 /**
- * Edicion masiva (homelab): aplica el mismo cambio a varias canciones, todo en una transaccion.
+ * Edicion masiva: aplica el mismo cambio a varias canciones, todo en una transaccion.
  * `changes`: { addTags, removeTags, setTags (reemplaza), artist, country, language, year,
  * createdAt }. Solo se toca lo que viene en `changes`; un campo en null limpia el valor.
  * Devuelve cuantas canciones tocó (las de otro usuario no cuentan).

@@ -126,7 +126,7 @@ export function SongList({ songs }) {
 
   const searching = query.trim() !== '';
 
-  // Seleccion y edicion masiva (homelab).
+  // Seleccion y edicion masiva.
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState(() => new Set());
   const [done, setDone] = useState(null);

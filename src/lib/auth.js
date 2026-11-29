@@ -55,7 +55,7 @@ export function getAuth() {
     baseURL: siteConfig.url,
     secret: process.env.AUTH_SECRET,
     database: getDb(),
-    // Usuario y contrasena (homelab): solo para cuentas que ya existen; la contrasena la define
+    // Usuario y contrasena: solo para cuentas que ya existen; la contrasena la define
     // cada uno desde /account/password, con la sesion abierta.
     emailAndPassword: {
       enabled: true,

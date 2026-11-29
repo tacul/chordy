@@ -66,7 +66,7 @@ export function SongRow({ song, meta, current = false, onClick, selecting = fals
   const tags = song.tags ?? [];
   const tagged = tags.length > 0;
 
-  // Modo seleccion (homelab): la fila alterna la casilla en vez de abrir la cancion.
+  // Modo seleccion: la fila alterna la casilla en vez de abrir la cancion.
   const Wrapper = selecting ? 'button' : Link;
   const wrapperProps = selecting
     ? { type: 'button', onClick: () => onToggle(song.id), role: 'checkbox', 'aria-checked': selected }

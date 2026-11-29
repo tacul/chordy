@@ -1,4 +1,4 @@
-// Importar canciones desde archivos o una direccion web, con el importador del homelab
+// Importar canciones desde archivos o una direccion web, con el importador propio
 // (/opt/chordy/importer). Corre como proceso aparte para no meter su codigo en el bundle.
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, rm, utimes } from 'node:fs/promises';

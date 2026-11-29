@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { loadMergePair, mergeTwoSongs } from '@/app/songs/merge-actions';
 import { cn } from '@/lib/utils';
 
-// Fusion de dos canciones (homelab). Dos modos: dejarlas como versiones de la misma cancion
+// Fusion de dos canciones. Dos modos: dejarlas como versiones de la misma cancion
 // (cada una conserva su hoja, con la misma identidad) o combinarlas en una sola (una hoja se va).
 
 const SHARED = ['title', 'artist', 'country', 'language', 'year'];

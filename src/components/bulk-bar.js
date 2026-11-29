@@ -10,7 +10,7 @@ import { TagPicker } from '@/components/tag-picker';
 import { bulkEditSongs, bulkDeleteSongs } from '@/app/songs/actions';
 import { cn } from '@/lib/utils';
 
-// Edicion masiva (homelab). Cada panel arma un `input` para bulkEditSongs; nada se aplica hasta
+// Edicion masiva. Cada panel arma un `input` para bulkEditSongs; nada se aplica hasta
 // apretar "Apply", y el boton dice cuantas canciones toca.
 
 const PANELS = [

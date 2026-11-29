@@ -77,7 +77,7 @@ export async function removeSong(id) {
 const MAX_BULK = 2000;
 const tagList = (list) => [...new Set((list ?? []).map((t) => String(t).trim().slice(0, 40)).filter(Boolean))];
 
-/** Edicion masiva (homelab): valida y aplica `changes` a las canciones `ids` del usuario. */
+/** Edicion masiva: valida y aplica `changes` a las canciones `ids` del usuario. */
 export async function bulkEditSongs(ids, input) {
   const userId = await requireUserId();
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BULK) return { error: 'Choose between 1 and 2000 songs.' };

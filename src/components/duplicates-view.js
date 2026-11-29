@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { applyDedupe, scanDuplicates } from '@/app/songs/merge-actions';
 import { cn } from '@/lib/utils';
 
-// Duplicados (homelab). Se agrupan canciones con la misma letra. Por defecto NO se borra nada:
+// Duplicados. Se agrupan canciones con la misma letra. Por defecto NO se borra nada:
 // cada una queda como version de la que tiene mejor metadata (misma identidad y etiquetas). Borrar
 // copias exactas es una opcion aparte.
 

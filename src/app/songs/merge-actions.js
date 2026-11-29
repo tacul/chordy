@@ -5,7 +5,7 @@ import { requireUserId } from '@/lib/session';
 import { findDuplicates, linkAsVersions, linkToBest, loadPair, mergeInto, relation, snapshot } from '@/lib/merge';
 import { getSong } from '@/lib/songs';
 
-// Fusion y deduplicacion (homelab). El servidor vuelve a comprobar todo: nada de lo que manda el
+// Fusion y deduplicacion. El servidor vuelve a comprobar todo: nada de lo que manda el
 // navegador alcanza para borrar una cancion que no sea una copia exacta, salvo "combinar en una".
 
 const ALLOWED = ['title', 'artist', 'songKey', 'capo', 'bpm', 'mediaUrl', 'tutorialUrl', 'country', 'language', 'year', 'createdAt'];

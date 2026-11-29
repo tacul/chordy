@@ -95,7 +95,7 @@ export function SheetView({
   // A page that keeps its own chord dialog (the song page, shared with its chord card) takes the
   // tap; anywhere else the sheet opens a dialog of its own.
   onChord = null,
-  // "Ajustar a la pantalla" (homelab): las lineas no se cortan y se agrupan en bloques (estrofas y
+  // "Ajustar a la pantalla": las lineas no se cortan y se agrupan en bloques (estrofas y
   // secciones) que nunca se parten entre columnas. El contenedor de columnas lo arma quien llama.
   columns = false,
   // En columnas, permitir cortar lineas (una sola columna angosta): acordes sobre su silaba.

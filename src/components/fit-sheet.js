@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { SheetView } from '@/components/sheet-view';
 import { cn } from '@/lib/utils';
 
-// Hoja "ajustada" (homelab). Dos comportamientos, elegidos solos:
+// Hoja "ajustada". Dos comportamientos, elegidos solos:
 // - "pantalla": si la cancion entra en una pantalla con letra legible, entra entera, en columnas,
 //   con el tamaño mas grande posible.
 // - "flujo": si no entra legible (cancion larga en un telefono) o se pide letra mas grande, usa

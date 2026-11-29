@@ -1,4 +1,4 @@
-// Versiones de una misma cancion (homelab): mismo titulo base y mismo artista (o uno sin artista).
+// Versiones de una misma cancion: mismo titulo base y mismo artista (o uno sin artista).
 // Se calcula al vuelo, asi que cualquier cancion nueva se suma sola a su grupo.
 
 const fold = (s) =>

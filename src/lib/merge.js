@@ -4,7 +4,7 @@ import { getDb, prepared, databasePath } from './db.js';
 import { tokenizeSheet } from './sheet/tokenize.js';
 import { baseTitle, sameArtist } from './versions.js';
 
-// Fusion y deduplicacion (homelab). Una "version" en Chordy no es una tabla: son canciones con el
+// Fusion y deduplicacion. Una "version" en Chordy no es una tabla: son canciones con el
 // mismo titulo base y artista (ver versions.js). Fusionar como version = dejar a las dos con los
 // mismos datos de identidad; fusionar en una = quedarse con una hoja y borrar la otra.
 
