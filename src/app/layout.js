@@ -5,6 +5,8 @@ import { ServiceWorker } from '@/components/service-worker';
 import { RefreshOnReturn } from '@/components/refresh-on-return';
 import { siteConfig } from '@/components/config';
 import { currentSession } from '@/lib/session';
+import { trashCount } from '@/lib/trash';
+import { reviewCount } from '@/lib/review';
 import './globals.css';
 
 const geistSans = Geist({
@@ -72,7 +74,11 @@ export default async function RootLayout({ children }) {
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <RefreshOnReturn />
-          <Header email={session?.user?.email ?? null} />
+          <Header
+            email={session?.user?.email ?? null}
+            trashCount={session?.user?.id ? trashCount(session.user.id) : 0}
+            reviewCount={session?.user?.id ? reviewCount(session.user.id) : 0}
+          />
           <main className="flex w-full flex-1 flex-col">
             {children}
           </main>

@@ -17,7 +17,7 @@ const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 /** Songs whose artist is missing or looks wrong (a file-name leftover, "Surname, Name", a site). */
 export function weirdArtist(artist) {
   if (!artist || artist === 'Unknown') return true;
-  return /\b(crd|tab|chords?|acordes?|cifra|www|pdf|doc|txt)\b|\.com|https?:|_|^\d+$|,\s*\S/i.test(artist);
+  return /\b(crd|tab|chords?|acordes?|cifra|www|pdf|doc|txt)\b|\.com|https?:|_|^\d+$|-{4,}|\|/i.test(artist) || /^[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+,\s*[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+$/.test(artist.trim());
 }
 
 export function cleanTitle(title) {

@@ -10,6 +10,7 @@ import { fold, tidyCase } from '../lib/text.js';
 import { songs, db } from '../lib/chordy.js';
 import { groupSongs, titleKey } from '../lib/group.js';
 import { detectLanguage } from '../lib/language.js';
+import { artistFromHeader, canonicalArtist } from '../lib/artist-hints.js';
 
 const HELP = `Uso: chordy-add [opciones] <archivo | carpeta | url> ...
 
@@ -225,6 +226,12 @@ async function main() {
     if (m.artistGuessed) r.result.warnings.push('artista tomado del encabezado: revisar');
     m.title = tidyCase((m.title || '').trim().replace(/^["“]+|["”]+$/g, '')) || null;
     m.artist = tidyCase((m.artist || '').trim()) || null;
+    // Sin artista: el encabezado de los archivos viejos (Band:, By:, ARTIST/GROUP:) lo dice.
+    if (!m.artist) {
+      const hinted = artistFromHeader(r.lines.map((l) => l.text).join('\n'));
+      if (hinted) { m.artist = hinted; r.result.warnings.push('artista tomado del encabezado del archivo: revisar'); }
+    }
+    if (m.artist) m.artist = canonicalArtist(m.artist);
     if (!m.title) {
       r.skipped = 'no se pudo determinar el titulo';
       continue;

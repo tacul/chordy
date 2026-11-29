@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, ListMusic, ScanSearch, Sparkles, Trash2, UserSearch, WifiOff, Music2, Play, Search, Star, Wrench } from 'lucide-react';
+import { ArrowDownUp, Check, Music2, Play, Search, Star } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
+import { SELECT_EVENT } from '@/components/header-tools';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -98,7 +100,7 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs, trashCount = 0, reviewCount = 0 }) {
+export function SongList({ songs }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
@@ -139,7 +141,14 @@ export function SongList({ songs, trashCount = 0, reviewCount = 0 }) {
   }, [typed]);
 
   // Seleccion y edicion masiva.
-  const [selecting, setSelecting] = useState(false);
+  const params = useSearchParams();
+  // Selection is switched on from the Tools menu in the header (an event), or by arriving with ?select=1.
+  const [selecting, setSelecting] = useState(() => params.get('select') === '1');
+  useEffect(() => {
+    const toggle = () => setSelecting((v) => !v);
+    window.addEventListener(SELECT_EVENT, toggle);
+    return () => window.removeEventListener(SELECT_EVENT, toggle);
+  }, []);
   const [picked, setPicked] = useState(() => new Set());
   const [done, setDone] = useState(null);
   const toggleSong = (id) =>
@@ -195,77 +204,6 @@ export function SongList({ songs, trashCount = 0, reviewCount = 0 }) {
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </label>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant={selecting ? 'default' : 'outline'}
-              size="icon"
-              className="size-11 rounded-xl"
-              aria-label="Tools"
-              title="Tools"
-            >
-              <Wrench className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end" className="w-64 rounded-xl">
-            <DropdownMenuLabel>Tools</DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => (selecting ? stopSelecting() : setSelecting(true))} className="min-h-11 gap-2">
-              <CheckSquare className="size-4" />
-              {selecting ? 'Stop selecting' : 'Select songs (bulk edit, merge)'}
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/setlists">
-                <ListMusic className="size-4" />
-                Setlists
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <a href="/offline/setlists">
-                <WifiOff className="size-4" />
-                Offline setlists
-              </a>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/duplicates">
-                <CopyCheck className="size-4" />
-                Find duplicates
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/new">
-                <FolderUp className="size-4" />
-                Import files or a folder
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/review">
-                <ScanSearch className="size-4" />
-                Review imports{reviewCount ? ` (${reviewCount})` : ''}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/artists">
-                <UserSearch className="size-4" />
-                Fill in artists
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/rules">
-                <Sparkles className="size-4" />
-                Smart tags
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="min-h-11 gap-2">
-              <Link href="/songs/trash">
-                <Trash2 className="size-4" />
-                Trash{trashCount ? ` (${trashCount})` : ''}
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -32,6 +32,14 @@ and `.json`, with the converted songs and duplicates as text.
   separates real versions (transposed chords, key or capo in the name).
 - Strips transcriber data (name, email, web) from old `.crd` songbooks.
 
+## Artist detection
+
+When a file gives no artist, `lib/artist-hints.js` reads the first lines for the headers of the old
+Usenet/OLGA tab files (`Band:`, `By:`, `ARTIST/GROUP:`, `Author/Artist:`, the path in `Subject:`),
+and `lib/web.js` understands file names like `ATAME Artist-Title` and `Copia de ATAME ...`. Every
+artist then goes through `canonicalArtist`, one spelling per artist (accents, capitals, "The",
+"Beatles" → "The Beatles"…). Add your own pairs to `CANON` in `artist-hints.js`.
+
 ## Pitfalls that cost time
 
 - **An unknown chord on a line makes Chordy show the whole line as lyrics.** Unknown chords are

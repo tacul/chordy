@@ -145,6 +145,9 @@ export function parseTitleString(raw) {
   if (m) return { title: tidyCase(m[1].trim()), artist: m[2].trim() };
   if (/^(documento sin t[ií]tulo|sin t[ií]tulo|untitled( document)?|nuevo documento)$/i.test(s)) return { title: null, artist: null, ambiguous: true };
   // "ATAME: Pedro Aznar/Ya no hay forma de pedir perdón" (sitio: artista/tema)
+  // Tambien "ATAME Artista-Titulo" y "Copia de ATAME ..." (nombres de archivo del mismo sitio).
+  m = /^(?:Copia de )?ATAME:?\s+(.+?)\s*[-/]\s*(.+)$/i.exec(s);
+  if (m) return { title: m[2].trim(), artist: m[1].trim() };
   m = /^[A-Z][A-Za-z]+:\s*(.+?)\s*\/\s*(.+)$/.exec(s);
   if (m) return { title: m[2].trim(), artist: m[1].trim() };
   // Lacuerda: "TITULO, Artista- Acordes" (el titulo puede tener comas: "A STAROSTA, EL IDIOTA, Pescado Rabioso")
