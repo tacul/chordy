@@ -107,6 +107,8 @@ export function quickFix(userId, id, { title, artist, songKey }) {
   }
   recordHistory(userId, id, next);
   const merged = { ...song, ...next };
+  // A new title deserves a new look-up of its artist.
+  if (next.title && next.title !== song.title) prepared('DELETE FROM artist_checks WHERE song_id = ? AND user_id = ?').run(Number(id), userId);
   prepared('UPDATE songs SET title = ?, artist = ?, song_key = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(merged.title, merged.artist, merged.songKey, Date.now(), Number(id), userId);
   return null;
 }

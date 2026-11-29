@@ -261,3 +261,13 @@ test('local model answers are cleaned and never trusted blindly', () => {
   assert.equal(llm.parseSuggestion('{"artist":"Guns N Roses","title":"X"}', 'guns n roses - x (cifra)').artist, "Guns N' Roses");
   assert.equal(llm.llmConfigured(), false, 'without OLLAMA_URL the feature is off');
 });
+
+test('glued titles are detected, and a changed-title lookup is forgotten', () => {
+  assert.ok(llm.looksGlued('Cuandolosangelesviajan') && llm.looksGlued('Todoslosdiasunpoco'));
+  assert.ok(llm.looksGlued('Capitanbeto'));
+  assert.ok(!llm.looksGlued('Heart Shaped Box') && !llm.looksGlued('Alfonsina y el mar') && !llm.looksGlued('Imagine'));
+  const id = add('Semillasdelcorazon', 'Am G\nte iras con las estrellas romperas el mundo');
+  getDb().prepare("INSERT INTO artist_checks (song_id, user_id, status) VALUES (?, ?, 'none')").run(id, U);
+  assert.equal(review.quickFix(U, id, { title: 'Semillas del corazón' }), null);
+  assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM artist_checks WHERE song_id = ?').get(id).n, 0, 'a new title is looked up again');
+});

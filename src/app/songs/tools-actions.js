@@ -5,7 +5,8 @@ import { requireUserId } from '@/lib/session';
 import { searchLyrics } from '@/lib/lyrics-search';
 import { markReviewed, quickFix, reviewSummary } from '@/lib/review';
 import { lookupArtist } from '@/lib/artist-lookup';
-import { askNames, llmConfigured, llmUp } from '@/lib/llm-names';
+import { askNames, llmConfigured, llmUp, looksGlued, restoreTitle } from '@/lib/llm-names';
+import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { getSong } from '@/lib/songs';
 import { applyRules, deleteRule, previewRule, saveRule, setRuleEnabled } from '@/lib/tag-rules';
 
@@ -94,8 +95,16 @@ export async function suggestNamesAction(id) {
   const song = getSong(userId, id);
   if (!song) return { error: 'That song is gone.' };
   try {
-    const result = await askNames(song.title);
-    return result ? { ...result } : { error: 'The model gave no usable answer.' };
+    let title = song.title;
+    let restored = false;
+    // A title that lost its spaces gets them back first (checked: same letters), using the first lyric lines as context.
+    if (looksGlued(title)) {
+      const lines = tokenizeSheet(song.body).filter((l) => l.type === 'lyrics' && l.text.trim().length > 14).slice(0, 2).map((l) => l.text.trim());
+      const fixed = await restoreTitle(title, lines);
+      if (fixed && fixed !== title) { title = fixed; restored = true; }
+    }
+    const result = await askNames(title);
+    return result ? { ...result, restored } : { error: 'The model gave no usable answer.' };
   } catch (error) {
     return { error: error.name === 'TimeoutError' ? 'The local model took too long (is its GPU busy?). Try again.' : `The local model is not available (${error.message}).` };
   }
