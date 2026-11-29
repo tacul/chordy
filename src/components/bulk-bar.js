@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, Tags, Trash2, UserRound, X, Globe } from 'lucide-react';
+import { CalendarDays, GitMerge, Tags, Trash2, UserRound, X, Globe } from 'lucide-react';
+import { MergeDialog } from '@/components/merge-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TagPicker } from '@/components/tag-picker';
@@ -34,6 +35,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
   const [fields, setFields] = useState({ country: false, language: false, year: false });
   const [date, setDate] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [merging, setMerging] = useState(false);
 
   const n = ids.length;
   const songs = `${n} song${n === 1 ? '' : 's'}`;
@@ -97,6 +99,11 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
                 <Icon className="size-4" />
               </Button>
             ))}
+            {n === 2 ? (
+              <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" onClick={() => setMerging(true)} aria-label="Merge" title="Merge these two songs">
+                <GitMerge className="size-4" />
+              </Button>
+            ) : null}
             <Button type="button" size="sm" variant={confirmDelete ? 'destructive' : 'outline'} className="h-9 rounded-lg" disabled={n === 0} onClick={() => { setPanel(null); setConfirmDelete(true); }} aria-label="Delete" title="Delete">
               <Trash2 className="size-4" />
             </Button>
@@ -162,6 +169,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
 
         {message ? <p role="alert" className="text-sm text-destructive">{message}</p> : null}
       </div>
+      {merging ? <MergeDialog ids={ids} onClose={() => setMerging(false)} onDone={() => { setMerging(false); onDone(2); }} /> : null}
     </div>
   );
 }

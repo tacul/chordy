@@ -257,6 +257,9 @@ export function SongList({ songs }) {
           <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setPicked(new Set(results.map((song) => song.id)))}>
             Select all {results.length} shown
           </Button>
+          <Button asChild variant="outline" size="sm" className="h-9 rounded-lg">
+            <Link href="/songs/duplicates">Find duplicates</Link>
+          </Button>
           <Button type="button" variant="ghost" size="sm" className="h-9 rounded-lg" disabled={picked.size === 0} onClick={() => setPicked(new Set())}>
             Clear
           </Button>
