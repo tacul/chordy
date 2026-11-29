@@ -70,6 +70,16 @@ export function ArtistsView({ songs }) {
       {message ? <p role="status" className="rounded-lg bg-secondary p-3 text-sm">{message}</p> : null}
 
       {found.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setOn(Object.fromEntries(found.map((s) => [s.id, true])))}>Select all {found.length}</Button>
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg"
+            onClick={() => setOn(Object.fromEntries(found.filter((s) => !results[s.id].proposal.ambiguous && results[s.id].proposal.score >= 0.8).map((s) => [s.id, true])))}>Only the confident ones</Button>
+          <Button type="button" variant="ghost" size="sm" className="h-9 rounded-lg" disabled={selected.length === 0} onClick={() => setOn({})}>Clear</Button>
+          <span className="text-muted-foreground tabular-nums">{selected.length} selected</span>
+        </div>
+      ) : null}
+
+      {found.length > 0 ? (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {found.map((s) => {
             const p = results[s.id].proposal;
