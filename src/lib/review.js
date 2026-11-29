@@ -15,7 +15,7 @@ export const ISSUES = {
 };
 
 const STRUCTURAL_ONLY = /^[|:%/\-x\d()[\].>=→⇒*+~^]+$/i;
-const ODD_TITLE = /(\b(crd|tab|tabs|chords?|acordes?|cifra|letra|pdf|doc|docx|txt)\b\.?\s*$)|www\.|\.com\b|https?:|_{1}|\s-\s*\S+\s-\s/i;
+const ODD_TITLE = /^(?:copia de\s+)?atame\b|(\b(crd|tab|tabs|chords?|acordes?|cifra|letra|pdf|doc|docx|txt)\b\.?\s*$)|www\.|\.com\b|https?:|_{1}|\s-\s*\S+\s-\s/i;
 
 // A line Chordy shows as lyrics although it looks like chords: every word starts like a chord name
 // (A-G), at least one is a real chord and at least one is not. That is the trap of an unknown chord.

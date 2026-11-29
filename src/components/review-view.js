@@ -2,10 +2,10 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { markReviewedAction, quickFixAction, reviewListAction } from '@/app/songs/tools-actions';
+import { markReviewedAction, quickFixAction, reviewListAction, suggestNamesAction } from '@/app/songs/tools-actions';
 import { cn } from '@/lib/utils';
 
 const ISSUES = {
@@ -16,7 +16,7 @@ const ISSUES = {
   'no-key': ['No key', 'The key is estimated only when it is clear; set it here if you know it.'],
 };
 
-function Row({ item, issue, onDone }) {
+function Row({ item, issue, onDone, ai }) {
   const [title, setTitle] = useState(item.title);
   const [artist, setArtist] = useState(item.artist && item.artist !== 'Unknown' ? item.artist : '');
   const [songKey, setSongKey] = useState(item.songKey ?? '');
@@ -27,6 +27,15 @@ function Row({ item, issue, onDone }) {
     const result = await quickFixAction(item.id, { title, artist, songKey });
     if (result.error) return setError(result.error);
     onDone(item.id);
+  });
+  const [note, setNote] = useState(null);
+  // Asks the local model to read the title as "artist + title" and fills the boxes; nothing is saved until Save.
+  const ask = () => start(async () => {
+    const r = await suggestNamesAction(item.id);
+    if (r.error) return setNote(r.error);
+    setTitle(r.title);
+    if (r.artist && !artist) setArtist(r.artist);
+    setNote(r.artist ? `Suggested: ${r.artist} — ${r.title}` : `Suggested title: ${r.title} (the name does not say who plays it)`);
   });
   const fine = () => start(async () => { await markReviewedAction([item.id]); onDone(item.id); });
 
@@ -39,19 +48,21 @@ function Row({ item, issue, onDone }) {
         </Link>
         <Link href={`/songs/${item.id}/edit`} target="_blank" className="text-xs text-muted-foreground underline">Edit sheet</Link>
       </div>
-      <div className="grid gap-2 sm:grid-cols-[2fr_1.5fr_5rem_auto_auto]">
+      <div className="grid gap-2 sm:grid-cols-[2fr_1.5fr_5rem_auto_auto_auto]">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" className="h-9 rounded-lg" />
         <Input value={artist} onChange={(e) => setArtist(e.target.value)} aria-label="Artist" placeholder="Artist" className="h-9 rounded-lg" />
         <Input value={songKey} onChange={(e) => setSongKey(e.target.value)} aria-label="Key" placeholder="Key" maxLength={4} className="h-9 rounded-lg" />
+        {ai ? <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" disabled={pending} onClick={ask} title="Read the title with the local model"><Sparkles className="size-4" />Ask AI</Button> : null}
         <Button type="button" size="sm" className="h-9 rounded-lg" disabled={pending} onClick={save}>Save</Button>
         <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" disabled={pending} onClick={fine} title="Hide it from this review"><Check className="size-4" />It’s fine</Button>
       </div>
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
     </li>
   );
 }
 
-export function ReviewView({ initial }) {
+export function ReviewView({ initial, ai = false }) {
   const [issue, setIssue] = useState(Object.entries(initial.counts).find(([, n]) => n > 0)?.[0] ?? 'unknown-chords');
   const [counts, setCounts] = useState(initial.counts);
   const [list, setList] = useState(null);
@@ -86,7 +97,7 @@ export function ReviewView({ initial }) {
         <>
           <p className="text-xs text-muted-foreground">Showing {list.items.length} of {list.total}. Fixed or accepted songs leave the list.</p>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {list.items.map((item) => <Row key={`${issue}-${item.id}`} item={item} issue={issue} onDone={done} />)}
+            {list.items.map((item) => <Row key={`${issue}-${item.id}`} item={item} issue={issue} onDone={done} ai={ai} />)}
           </ul>
         </>
       )}

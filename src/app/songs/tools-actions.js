@@ -5,6 +5,8 @@ import { requireUserId } from '@/lib/session';
 import { searchLyrics } from '@/lib/lyrics-search';
 import { markReviewed, quickFix, reviewSummary } from '@/lib/review';
 import { lookupArtist } from '@/lib/artist-lookup';
+import { askNames, llmConfigured, llmUp } from '@/lib/llm-names';
+import { getSong } from '@/lib/songs';
 import { applyRules, deleteRule, previewRule, saveRule, setRuleEnabled } from '@/lib/tag-rules';
 
 export async function searchLyricsAction(query) {
@@ -78,4 +80,23 @@ export async function applyRulesAction() {
   const result = applyRules(userId);
   revalidatePath('/', 'max');
   return result;
+}
+
+/** Is the local model configured and answering? */
+export async function llmStatusAction() {
+  await requireUserId();
+  return { configured: llmConfigured(), up: await llmUp() };
+}
+
+/** Asks the local model to read a song's title as "artist + title". A proposal only: nothing is saved. */
+export async function suggestNamesAction(id) {
+  const userId = await requireUserId();
+  const song = getSong(userId, id);
+  if (!song) return { error: 'That song is gone.' };
+  try {
+    const result = await askNames(song.title);
+    return result ? { ...result } : { error: 'The model gave no usable answer.' };
+  } catch (error) {
+    return { error: error.name === 'TimeoutError' ? 'The local model took too long (is its GPU busy?). Try again.' : `The local model is not available (${error.message}).` };
+  }
 }

@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { applyArtistsAction, lookupArtistAction } from '@/app/songs/tools-actions';
+import { applyArtistsAction, lookupArtistAction, suggestNamesAction } from '@/app/songs/tools-actions';
 
 /**
  * Proposes artists for songs that have none or a doubtful one, from the open LRCLIB lyrics service.
  * Only the cleaned title is sent; the lyrics are compared on the server. Nothing is applied until
  * you tick it and press Apply.
  */
-export function ArtistsView({ songs }) {
+export function ArtistsView({ songs, ai = false }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [results, setResults] = useState({});
@@ -44,6 +44,23 @@ export function ArtistsView({ songs }) {
     setRunning(false);
   };
 
+  // Second pass: the songs LRCLIB knew nothing about. The local model reads the title; it only
+  // proposes an artist when the title itself names one.
+  const none = songs.filter((s) => results[s.id]?.status === 'none');
+  const askModel = async () => {
+    setRunning(true);
+    stopRef.current = false;
+    setMessage(null);
+    for (const song of none) {
+      if (stopRef.current) break;
+      const r = await suggestNamesAction(song.id);
+      if (r.error) { setMessage(r.error); break; }
+      setResults((prev) => ({ ...prev, [song.id]: r.artist ? { status: 'found', proposal: { artist: r.artist, track: r.title, score: null, alternatives: [], ambiguous: false, source: 'name' } } : { status: 'checked' } }));
+      if (r.artist) setOn((prev) => ({ ...prev, [song.id]: true }));
+    }
+    setRunning(false);
+  };
+
   const apply = () => start(async () => {
     const changes = selected.map((s) => ({ id: s.id, artist: chosen[s.id] ?? results[s.id].proposal.artist }));
     const r = await applyArtistsAction(changes);
@@ -65,6 +82,7 @@ export function ArtistsView({ songs }) {
         {!running ? <Button type="button" className="h-10 rounded-xl" onClick={run} disabled={songs.length === 0 || done >= songs.length}>{done ? 'Continue looking' : `Look up ${songs.length} songs`}</Button>
           : <Button type="button" variant="outline" className="h-10 rounded-xl" onClick={() => { stopRef.current = true; setStop(true); }} disabled={stop}>{stop ? 'Stopping…' : 'Stop'}</Button>}
         <span className="text-sm text-muted-foreground tabular-nums">{done} / {songs.length} checked · {found.length} proposals</span>
+        {ai && !running && none.length > 0 ? <Button type="button" variant="outline" className="h-10 rounded-xl" onClick={askModel}>Ask the local model about {none.length} more</Button> : null}
         {selected.length ? <Button type="button" className="ml-auto h-10 rounded-xl" disabled={pending} onClick={apply}>Apply {selected.length}</Button> : null}
       </div>
       {message ? <p role="status" className="rounded-lg bg-secondary p-3 text-sm">{message}</p> : null}
@@ -89,7 +107,7 @@ export function ArtistsView({ songs }) {
                 <input type="checkbox" className="mt-1" checked={Boolean(on[s.id])} onChange={(e) => setOn({ ...on, [s.id]: e.target.checked })} aria-label={`Apply to ${s.title}`} />
                 <span className="min-w-0 flex-1">
                   <Link href={`/songs/${s.id}`} target="_blank" className="block truncate font-medium">{s.title}</Link>
-                  <span className="block text-xs text-muted-foreground">now: {s.artist && s.artist !== 'Unknown' ? s.artist : 'no artist'} · lyrics match {Math.round(p.score * 100)}%{p.ambiguous ? ' · several artists share these lyrics' : ''}</span>
+                  <span className="block text-xs text-muted-foreground">now: {s.artist && s.artist !== 'Unknown' ? s.artist : 'no artist'} · {p.source === 'name' ? 'named in the title (local model)' : `lyrics match ${Math.round(p.score * 100)}%`}{p.ambiguous ? ' · several artists share these lyrics' : ''}</span>
                 </span>
                 <select value={chosen[s.id] ?? p.artist} onChange={(e) => setChosen({ ...chosen, [s.id]: e.target.value })} aria-label="Artist" className="h-9 max-w-[45%] rounded-lg border border-input bg-background px-2">
                   {options.map((o) => <option key={o} value={o}>{o}</option>)}

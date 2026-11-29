@@ -26,6 +26,7 @@ comments and some labels are in Spanish (the fork is used in Spanish); the struc
 | **Lyrics search** | `src/lib/lyrics-search.js` | The library search also looks inside the lyrics (in-memory index, rebuilt when songs change). |
 | **Review imports** | `/songs/review`, `src/lib/review.js` | Songs with unknown chords, no chords, file-name titles, no artist, no key; fix title / artist / key inline or mark "It's fine". |
 | **Fill in artists** | `/songs/artists`, `src/lib/artist-lookup.js` | Proposes artists from the open LRCLIB service. Only the cleaned **title** is sent; lyrics are compared locally. Nothing is applied until you tick it. |
+| **Local model (optional)** | `src/lib/llm-names.js`, [ollama.md](ollama.md) | "Ask AI" in Review imports and a second pass in Fill in artists, using a small model on your own network. Proposals only; an artist is kept only if it is in the name. |
 | **Smart tags** | `/songs/rules`, `src/lib/tag-rules.js` | Rules ("year < 1980 and country is AR → tag") that only ever add tags; applied on save, on import and when the library page loads. |
 | **Tools menu** | `src/components/song-list.js` | Select songs, find duplicates, import. |
 

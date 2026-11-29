@@ -1,0 +1,17 @@
+#!/bin/sh
+# Genera /etc/lxc/nvidia-gpu.conf con los numeros de dispositivo NVIDIA que el kernel eligio en ESTE
+# arranque (nvidia-uvm cambia de numero entre arranques). Los CT con GPU lo incluyen con
+#   lxc.include: /etc/lxc/nvidia-gpu.conf
+# Se ejecuta desde nvidia-devices.service, antes de que arranque ningun contenedor.
+set -eu
+OUT=/etc/lxc/nvidia-gpu.conf
+TMP=$(mktemp)
+{
+  echo "# Generado por /usr/local/sbin/nvidia-lxc-conf ($(date -Is)). No editar."
+  awk '$2 ~ /^nvidia/ {print $1}' /proc/devices | sort -un | while read -r major; do
+    echo "lxc.cgroup2.devices.allow = c ${major}:* rwm"
+  done
+} > "$TMP"
+# Si no aparecio ningun dispositivo, se deja el archivo anterior en vez de dejar a los CT sin GPU.
+if [ "$(grep -c '^lxc' "$TMP")" -ge 2 ]; then install -m 0644 "$TMP" "$OUT"; else echo "sin dispositivos nvidia en /proc/devices; no se toca $OUT" >&2; fi
+rm -f "$TMP"

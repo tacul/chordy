@@ -246,3 +246,18 @@ test('smart tags add a tag to matching songs, never remove, and previews first',
   const late = add('Rule late', sheet('rule test lyrics number four with enough words'), { year: 1960, country: 'AR' });
   assert.ok(!songs.getSong(U, late).tags.includes('seventies'), 'a disabled rule does nothing');
 });
+
+const llm = await import('./llm-names.js');
+
+test('local model answers are cleaned and never trusted blindly', () => {
+  assert.deepEqual(llm.parseSuggestion('{"artist":"Guns N Roses","title":"November Rain (Cifra)"}'), { artist: "Guns N' Roses", title: 'November Rain' });
+  assert.deepEqual(llm.parseSuggestion('{"artist":null,"title":"Hotel California"}'), { artist: null, title: 'Hotel California' });
+  assert.equal(llm.parseSuggestion('{"artist":"Unknown","title":"X"}').artist, null);
+  assert.equal(llm.parseSuggestion('not json'), null);
+  assert.equal(llm.parseSuggestion('{"artist":"A","title":"  "}'), null);
+  // An artist that is not in the name is the model talking from memory: dropped.
+  assert.equal(llm.parseSuggestion('{"artist":"Los Piojos","title":"No le pidas al sol"}', 'No le pidas al sol (primera parte)').artist, null);
+  assert.equal(llm.parseSuggestion('{"artist":"Soda Stereo","title":"Persiana Americana"}', 'ATAME Soda Stereo-Persiana Americana').artist, 'Soda Stereo');
+  assert.equal(llm.parseSuggestion('{"artist":"Guns N Roses","title":"X"}', 'guns n roses - x (cifra)').artist, "Guns N' Roses");
+  assert.equal(llm.llmConfigured(), false, 'without OLLAMA_URL the feature is off');
+});

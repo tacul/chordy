@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Optional local model (Ollama) to read odd names; stable GPU device numbers for LXC (`extras/host`).
 - Setlists with their own key and capo per song; print/PDF; offline reader; quiet capo suggestion.
 - Lyrics search, import review, artist lookup (LRCLIB), smart tags; migrations `0010` and `0011`.
 - Trash (30 days) and per-song history; migration `0009_trash_history.sql`.
