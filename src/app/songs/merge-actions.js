@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
-import { findDuplicates, linkAsVersions, loadPair, mergeInto, relation, snapshot } from '@/lib/merge';
+import { findDuplicates, linkAsVersions, linkToBest, loadPair, mergeInto, relation, snapshot } from '@/lib/merge';
 import { getSong } from '@/lib/songs';
 
 // Fusion y deduplicacion (homelab). El servidor vuelve a comprobar todo: nada de lo que manda el
@@ -40,24 +40,35 @@ export async function scanDuplicates() {
   return findDuplicates(userId);
 }
 
-/** `groups` = [{ keepId, removeIds }]. Solo se borran las que siguen siendo copias exactas. */
-export async function applyDedupe(groups) {
+/**
+ * `groups` = [{ keepId, ids }]. `mode`:
+ *  - "versions" (por defecto): las canciones quedan como versiones de la de mejor metadata; no se borra nada.
+ *  - "delete": se borran solo las que siguen siendo copias exactas de la conservada.
+ */
+export async function applyDedupe(groups, mode = 'versions') {
   const userId = await requireUserId();
   if (!Array.isArray(groups) || groups.length === 0 || groups.length > 1000) return { error: 'Nothing to do.' };
-  await snapshot('dedupe');
+  if (mode === 'delete') await snapshot('dedupe');
+  let linked = 0;
   let removed = 0;
   for (const group of groups) {
     const keep = getSong(userId, group.keepId);
     if (!keep) continue;
-    const safe = (group.removeIds ?? []).filter((id) => {
-      const other = getSong(userId, id);
-      return other && other.id !== keep.id && relation(keep, other) === 'identical';
-    });
-    if (safe.length) {
-      mergeInto(userId, keep.id, safe);
-      removed += safe.length;
+    const others = (group.ids ?? [])
+      .map((id) => getSong(userId, id))
+      .filter((o) => o && o.id !== keep.id && relation(keep, o) !== 'different');
+    if (others.length === 0) continue;
+    if (mode === 'delete') {
+      const safe = others.filter((o) => relation(keep, o) === 'identical').map((o) => o.id);
+      if (safe.length) {
+        mergeInto(userId, keep.id, safe);
+        removed += safe.length;
+      }
+    } else {
+      linkToBest(userId, keep.id, others.map((o) => o.id));
+      linked += others.length;
     }
   }
   revalidatePath('/', 'max');
-  return { removed };
+  return { linked, removed };
 }

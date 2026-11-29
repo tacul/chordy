@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, CheckSquare, Music2, Play, Search, Star } from 'lucide-react';
+import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, Music2, Play, Search, Star, Wrench } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
 import { Button } from '@/components/ui/button';
 import {
@@ -184,18 +184,40 @@ export function SongList({ songs }) {
           />
         </label>
 
-        <Button
-          type="button"
-          variant={selecting ? 'default' : 'outline'}
-          size="icon"
-          className="size-11 rounded-xl"
-          aria-label="Select songs"
-          aria-pressed={selecting}
-          title="Select songs"
-          onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-        >
-          <CheckSquare className="size-4" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant={selecting ? 'default' : 'outline'}
+              size="icon"
+              className="size-11 rounded-xl"
+              aria-label="Tools"
+              title="Tools"
+            >
+              <Wrench className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" className="w-64 rounded-xl">
+            <DropdownMenuLabel>Tools</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => (selecting ? stopSelecting() : setSelecting(true))} className="min-h-11 gap-2">
+              <CheckSquare className="size-4" />
+              {selecting ? 'Stop selecting' : 'Select songs (bulk edit, merge)'}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/duplicates">
+                <CopyCheck className="size-4" />
+                Find duplicates
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/new">
+                <FolderUp className="size-4" />
+                Import files or a folder
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -256,9 +278,6 @@ export function SongList({ songs }) {
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setPicked(new Set(results.map((song) => song.id)))}>
             Select all {results.length} shown
-          </Button>
-          <Button asChild variant="outline" size="sm" className="h-9 rounded-lg">
-            <Link href="/songs/duplicates">Find duplicates</Link>
           </Button>
           <Button type="button" variant="ghost" size="sm" className="h-9 rounded-lg" disabled={picked.size === 0} onClick={() => setPicked(new Set())}>
             Clear

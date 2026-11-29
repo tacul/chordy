@@ -59,49 +59,55 @@ function richness(song, viewed) {
 }
 
 /**
- * Grupos de copias exactas (misma letra y mismos acordes), con la que conviene conservar, mas las
- * canciones que comparten letra pero tienen otros acordes (versiones: no se proponen para borrar).
+ * Grupos de canciones con la MISMA letra (aunque cambien los acordes). De cada grupo se sugiere la
+ * de mejor metadata. Entran solo los grupos donde hay algo para hacer: copias exactas (misma letra
+ * y mismos acordes) o canciones que no figuran como versiones una de otra (titulo o artista
+ * distintos). Un grupo ya enlazado y con acordes distintos no necesita nada y no se lista.
  */
 export function findDuplicates(userId) {
   const rows = prepared(`SELECT ${COLUMNS} FROM songs WHERE user_id = ?`).all(userId);
   const viewed = new Set(prepared('SELECT song_id FROM song_views WHERE user_id = ?').all(userId).map((r) => r.song_id));
-  const songs = rows.map((r) => ({ ...r, tags: tagsOf(userId, r.id) }));
+  const songs = rows.map((r) => {
+    const f = fingerprint(r.body);
+    return { ...r, tags: tagsOf(userId, r.id), _chords: f.chords, _key: f.lyrics.length >= 20 ? `l:${f.lyrics}` : `b:${fold(r.body)}`, _short: f.lyrics.length < 20 };
+  });
 
-  // Candidatas: solo se comparan canciones del mismo grupo de titulo/artista o con la misma letra.
-  const byLyrics = new Map();
-  for (const s of songs) {
-    const key = fingerprint(s.body).lyrics.slice(0, 200);
-    if (key.length >= 20) byLyrics.set(key, [...(byLyrics.get(key) ?? []), s]);
-  }
-  const parent = new Map(songs.map((s) => [s.id, s.id]));
-  const find = (x) => (parent.get(x) === x ? x : (parent.set(x, find(parent.get(x))), parent.get(x)));
-  const pool = [...byLyrics.values()];
-  for (let i = 0; i < songs.length; i++) {
-    for (let j = i + 1; j < songs.length; j++) {
-      const a = songs[i];
-      const b = songs[j];
-      if (baseTitle(a.title) !== baseTitle(b.title) || !sameArtist(a.artist, b.artist)) continue;
-      if (relation(a, b) === 'identical') parent.set(find(a.id), find(b.id));
-    }
-  }
-  for (const group of pool) {
-    for (let i = 1; i < group.length; i++) {
-      if (relation(group[0], group[i]) === 'identical') parent.set(find(group[0].id), find(group[i].id));
-    }
-  }
+  const byKey = new Map();
+  for (const s of songs) byKey.set(s._key, [...(byKey.get(s._key) ?? []), s]);
 
-  const clusters = new Map();
-  for (const s of songs) clusters.set(find(s.id), [...(clusters.get(find(s.id)) ?? []), s]);
+  const out = [];
+  for (const group of byKey.values()) {
+    if (group.length < 2) continue;
+    const ranked = group
+      .map((s) => ({ ...s, score: richness(s, viewed.has(s.id)) }))
+      .sort((x, y) => y.score - x.score || x.createdAt - y.createdAt || x.id - y.id);
+    const keeper = ranked[0];
+    const entries = ranked.map(({ body, _chords, _key, _short, ...rest }, i) => ({
+      ...rest,
+      viewed: viewed.has(rest.id),
+      identical: i === 0 || _short || ranked[i]._chords === keeper._chords,
+      linked: baseTitle(rest.title) === baseTitle(keeper.title) && sameArtist(rest.artist, keeper.artist),
+    }));
+    const copies = entries.filter((e, i) => i > 0 && e.identical).length;
+    const unlinked = entries.filter((e) => !e.linked).length;
+    if (copies === 0 && unlinked === 0) continue;
+    out.push({ keepId: keeper.id, songs: entries, copies, unlinked });
+  }
+  return out.sort((a, b) => a.songs[0].title.localeCompare(b.songs[0].title, undefined, { sensitivity: 'base' }));
+}
 
-  return [...clusters.values()]
-    .filter((c) => c.length > 1)
-    .map((c) => {
-      const ranked = c
-        .map((s) => ({ ...s, score: richness(s, viewed.has(s.id)) }))
-        .sort((a, b) => b.score - a.score || a.createdAt - b.createdAt || a.id - b.id);
-      return { keepId: ranked[0].id, songs: ranked.map(({ body, ...rest }) => ({ ...rest, viewed: viewed.has(rest.id) })) };
-    })
-    .sort((a, b) => a.songs[0].title.localeCompare(b.songs[0].title, undefined, { sensitivity: 'base' }));
+/** Deja `ids` como versiones de `keepId`: misma identidad (la de la mejor, completada con las otras) y etiquetas. */
+export function linkToBest(userId, keepId, ids) {
+  const keep = load(userId, keepId);
+  const others = ids.map((id) => load(userId, id)).filter(Boolean);
+  if (!keep) return;
+  const shared = {};
+  for (const key of ['title', 'artist', 'country', 'language', 'year']) {
+    const donor = known(keep[key]) ? keep : others.find((o) => known(o[key]));
+    shared[key] = donor ? donor[key] : keep[key];
+  }
+  const tags = [...new Set([keep, ...others].flatMap((s) => s.tags))];
+  linkAsVersions(userId, [keep.id, ...others.map((o) => o.id)], shared, tags);
 }
 
 const FIELDS = { title: 'title', artist: 'artist', songKey: 'song_key', capo: 'capo', bpm: 'bpm', mediaUrl: 'media_url', tutorialUrl: 'tutorial_url', country: 'country', language: 'language', year: 'year', createdAt: 'created_at' };
