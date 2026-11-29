@@ -1,5 +1,6 @@
 import { prepared } from './db.js';
 import { lyricWords } from './lyrics-search.js';
+import { getSetting } from './settings.js';
 
 // Finds the artist of a song from the open LRCLIB lyrics service (https://lrclib.net).
 //
@@ -70,6 +71,7 @@ export function pickProposal(ours, results) {
 }
 
 export async function lookupArtist(userId, songId, { force = false } = {}) {
+  if (!getSetting(userId, 'lrclib.enabled')) return { status: 'error', message: 'LRCLIB is turned off in Settings.' };
   const song = prepared('SELECT id, title, artist, body FROM songs WHERE id = ? AND user_id = ?').get(Number(songId), userId);
   if (!song) return { status: 'error', message: 'That song is gone.' };
 

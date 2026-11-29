@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { applyArtistsAction, lookupArtistAction, suggestNamesAction } from '@/app/songs/tools-actions';
+import { applyArtistsAction, lookupArtistAction, lookupLyricsAction, suggestNamesAction } from '@/app/songs/tools-actions';
 
 /**
  * Proposes artists for songs that have none or a doubtful one, from the open LRCLIB lyrics service.
  * Only the cleaned title is sent; the lyrics are compared on the server. Nothing is applied until
  * you tick it and press Apply.
  */
-export function ArtistsView({ songs, ai = false }) {
+export function ArtistsView({ songs, ai = false, mxm = false }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [results, setResults] = useState({});
@@ -73,6 +73,30 @@ export function ArtistsView({ songs, ai = false }) {
     setRunning(false);
   };
 
+  // Third pass: whatever is still unnamed, searched by a few words of its lyrics on Musixmatch.
+  const unnamed = songs.filter((s) => ['none', 'checked'].includes(results[s.id]?.status));
+  const askLyrics = async () => {
+    setRunning(true);
+    stopRef.current = false;
+    setMessage(null);
+    let looked = 0;
+    let named = 0;
+    let failed = false;
+    for (const song of unnamed) {
+      if (stopRef.current) break;
+      const r = await lookupLyricsAction(song.id);
+      if (r.status === 'error') { setMessage(r.message); failed = true; break; }
+      looked += 1;
+      if (r.status === 'found') {
+        named += 1;
+        setResults((prev) => ({ ...prev, [song.id]: { status: 'found', proposal: r.proposal } }));
+        if (r.proposal.confident) setOn((prev) => ({ ...prev, [song.id]: true }));
+      }
+    }
+    if (!failed) setMessage(`Musixmatch searched ${looked} songs by a few words of their lyrics and proposed an artist for ${named}. Only the ones whose title also matches are ticked.`);
+    setRunning(false);
+  };
+
   const apply = () => start(async () => {
     const changes = selected.map((s) => ({ id: s.id, artist: chosen[s.id] ?? results[s.id].proposal.artist }));
     const r = await applyArtistsAction(changes);
@@ -95,6 +119,7 @@ export function ArtistsView({ songs, ai = false }) {
           : <Button type="button" variant="outline" className="h-10 rounded-xl" onClick={() => { stopRef.current = true; setStop(true); }} disabled={stop}>{stop ? 'Stopping…' : 'Stop'}</Button>}
         <span className="text-sm text-muted-foreground tabular-nums">{done} / {songs.length} checked · {found.length} proposals</span>
         {ai && !running && none.length > 0 ? <Button type="button" variant="outline" className="h-10 rounded-xl" onClick={askModel}>Ask the local model about {none.length} more</Button> : null}
+        {mxm && !running && unnamed.length > 0 ? <Button type="button" variant="outline" className="h-10 rounded-xl" onClick={askLyrics}>Search {unnamed.length} by lyrics (Musixmatch)</Button> : null}
         {selected.length ? <Button type="button" className="ml-auto h-10 rounded-xl" disabled={pending} onClick={apply}>Apply {selected.length}</Button> : null}
       </div>
       {message ? <p role="status" className="rounded-lg bg-secondary p-3 text-sm">{message}</p> : null}
@@ -119,7 +144,7 @@ export function ArtistsView({ songs, ai = false }) {
                 <input type="checkbox" className="mt-1" checked={Boolean(on[s.id])} onChange={(e) => setOn({ ...on, [s.id]: e.target.checked })} aria-label={`Apply to ${s.title}`} />
                 <span className="min-w-0 flex-1">
                   <Link href={`/songs/${s.id}`} target="_blank" className="block truncate font-medium">{s.title}</Link>
-                  <span className="block text-xs text-muted-foreground">now: {s.artist && s.artist !== 'Unknown' ? s.artist : 'no artist'} · {p.source === 'name' ? 'named in the title (local model)' : `lyrics match ${Math.round(p.score * 100)}%`}{p.ambiguous ? ' · several artists share these lyrics' : ''}</span>
+                  <span className="block text-xs text-muted-foreground">now: {s.artist && s.artist !== 'Unknown' ? s.artist : 'no artist'} · {p.source === 'name' ? 'named in the title (local model)' : p.source === 'lyrics' ? `found by its lyrics on Musixmatch${p.confident ? ' (title matches too)' : ''}` : `lyrics match ${Math.round(p.score * 100)}%`}{p.ambiguous ? ' · several artists share these lyrics' : ''}</span>
                 </span>
                 <select value={chosen[s.id] ?? p.artist} onChange={(e) => setChosen({ ...chosen, [s.id]: e.target.value })} aria-label="Artist" className="h-9 max-w-[45%] rounded-lg border border-input bg-background px-2">
                   {options.map((o) => <option key={o} value={o}>{o}</option>)}

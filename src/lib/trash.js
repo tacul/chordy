@@ -1,4 +1,5 @@
 import { getDb, prepared } from './db.js';
+import { getSetting } from './settings.js';
 
 // Papelera: borrar una cancion la guarda 30 dias (fila, etiquetas e historial) y se puede restaurar.
 // Las preferencias de acordes y las vistas se pierden: no vale la pena guardarlas.
@@ -41,8 +42,11 @@ export function trashSongs(userId, ids, reason = 'deleted') {
   })();
 }
 
+/** How long this user keeps deleted songs (Settings; 30 days by default). */
+export const retentionMs = (userId) => (Number(getSetting(userId, 'trash.days')) || 30) * 24 * 60 * 60 * 1000;
+
 export function purgeExpired(userId) {
-  prepared('DELETE FROM trash WHERE user_id = ? AND deleted_at < ?').run(userId, Date.now() - RETENTION_MS);
+  prepared('DELETE FROM trash WHERE user_id = ? AND deleted_at < ?').run(userId, Date.now() - retentionMs(userId));
 }
 
 export function trashCount(userId) {
@@ -56,7 +60,7 @@ export function listTrash(userId) {
     .all(userId)
     .map(({ data, ...row }) => {
       const parsed = JSON.parse(data);
-      return { ...row, songKey: parsed.song.song_key, tags: parsed.tags, lines: parsed.song.body.split('\n').length, expiresAt: row.deletedAt + RETENTION_MS };
+      return { ...row, songKey: parsed.song.song_key, tags: parsed.tags, lines: parsed.song.body.split('\n').length, expiresAt: row.deletedAt + retentionMs(userId) };
     });
 }
 

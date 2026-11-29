@@ -26,7 +26,7 @@ export function TrashView({ items }) {
     <div className="space-y-4">
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Songs</Link>
       <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">Trash</h1>
-      <p className="text-sm text-muted-foreground">Deleted, merged and duplicate songs stay here for 30 days, then they are removed for good.</p>
+      <p className="text-sm text-muted-foreground">Deleted, merged and duplicate songs stay here for a while (set in Settings, 30 days by default), then they are removed for good.</p>
       {message ? <p role="status" className="rounded-lg bg-secondary p-3 text-sm">{message}</p> : null}
 
       {items.length === 0 ? (

@@ -145,8 +145,15 @@ async function firstYear(title, artistId) {
 }
 
 const database = await db();
+// Ajuste de cada usuario (Settings en Chordy): quien apago MusicBrainz no manda nada afuera.
+const mbOff = new Set();
+try {
+  for (const r of database.prepare("SELECT user_id FROM user_settings WHERE key = 'musicbrainz.enabled' AND value = '0'").all()) mbOff.add(r.user_id);
+} catch {
+  // sin tabla de ajustes todavia: todo encendido
+}
 const rows = database
-  .prepare(`SELECT id, title, artist, body, country, language, year FROM songs ${onlyId ? 'WHERE id = ?' : ''} ORDER BY id`)
+  .prepare(`SELECT id, user_id, title, artist, body, country, language, year FROM songs ${onlyId ? 'WHERE id = ?' : ''} ORDER BY id`)
   .all(...(onlyId ? [onlyId] : []));
 const update = database.prepare('UPDATE songs SET country = ?, language = ?, year = ? WHERE id = ?');
 
@@ -187,7 +194,9 @@ for (const s of rows) {
     else out.notes.push('idioma: poca letra o mezcla');
   }
   const hasArtist = s.artist && s.artist !== 'Unknown';
-  if (hasArtist && (force || !out.country || !out.year)) {
+  const mbOffForSong = mbOff.has(s.user_id);
+  if (mbOffForSong) out.notes.push('MusicBrainz apagado en Settings: no se busca pais ni año');
+  else if (hasArtist && (force || !out.country || !out.year)) {
     try {
       const r = await resolve(s.artist, baseTitle(s.title));
       if (!r.artist) out.notes.push(r.ambiguous ? 'varios artistas con ese nombre y ninguno tiene la cancion: no se completa' : 'artista no encontrado en MusicBrainz');
@@ -207,7 +216,8 @@ for (const s of rows) {
   // Solo se escribe lo que estaba vacio y se encontro; lo cargado a mano queda como esta.
   const changed = out.country !== s.country || out.language !== s.language || out.year !== s.year;
   if ((apply || auto) && changed) update.run(out.country ?? null, out.language ?? null, out.year ?? null, s.id);
-  if (!out.notes.some((x) => x.startsWith('error'))) state[s.id] = signature(s);
+  // Con MusicBrainz apagado no se marca como revisada: al volver a encenderlo se completa.
+  if (!out.notes.some((x) => x.startsWith('error')) && !mbOffForSong) state[s.id] = signature(s);
   report.push(out);
 }
 

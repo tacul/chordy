@@ -5,7 +5,8 @@ import { canonicalArtist } from './artist-canon.js';
 // title. It only reads what the text says (the model is told never to add an artist from memory),
 // and its answer is always a proposal for a person to accept: nothing is saved from here.
 //
-// What is sent: the song's title, to the server named in OLLAMA_URL (a machine on your own network).
+// What is sent: the song's title (and, to restore spaces, two lyric lines), to the server set in
+// Settings (a machine on your own network). `cfg` is { enabled, url, model, restoreModel }.
 
 const SCHEMA = {
   type: 'object',
@@ -13,9 +14,10 @@ const SCHEMA = {
   required: ['artist', 'title'],
 };
 
-export const llmConfigured = () => Boolean(process.env.OLLAMA_URL);
+export const llmReady = (cfg) => Boolean(cfg?.enabled && cfg?.url);
+const base = (cfg) => String(cfg.url).replace(/\/$/, '');
 
-const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
  * Turns the model's JSON into a clean { artist, title }, or null when it is unusable.
@@ -38,14 +40,13 @@ export function parseSuggestion(content, raw = null) {
   return { artist: artist ? canonicalArtist(artist) : null, title };
 }
 
-export async function askNames(raw) {
-  const base = process.env.OLLAMA_URL;
-  if (!base) throw new Error('The local model is not configured (OLLAMA_URL).');
-  const response = await fetch(`${base.replace(/\/$/, '')}/api/chat`, {
+export async function askNames(raw, cfg) {
+  if (!llmReady(cfg)) throw new Error('The local model is not set up (Settings).');
+  const response = await fetch(`${base(cfg)}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: process.env.OLLAMA_MODEL || 'chordy-names',
+      model: cfg.model || 'chordy-names',
       stream: false,
       format: SCHEMA,
       messages: [{ role: 'user', content: String(raw).slice(0, 300) }],
@@ -58,14 +59,23 @@ export async function askNames(raw) {
   return parseSuggestion(data?.message?.content ?? '', raw);
 }
 
-export async function llmUp() {
-  const base = process.env.OLLAMA_URL;
-  if (!base) return false;
+export async function llmUp(cfg) {
+  if (!cfg?.url) return false;
   try {
-    return (await fetch(`${base.replace(/\/$/, '')}/api/version`, { signal: AbortSignal.timeout(3000) })).ok;
+    return (await fetch(`${base(cfg)}/api/version`, { signal: AbortSignal.timeout(3000) })).ok;
   } catch {
     return false;
   }
+}
+
+/** For the settings page: is a server there at `url`, and which models does it have? */
+export async function probeOllama(url) {
+  const root = String(url).replace(/\/$/, '');
+  const version = await fetch(`${root}/api/version`, { signal: AbortSignal.timeout(5000) });
+  if (!version.ok) throw new Error(`The server answered ${version.status}.`);
+  const tags = await fetch(`${root}/api/tags`, { signal: AbortSignal.timeout(5000) });
+  const models = tags.ok ? ((await tags.json()).models ?? []).map((m) => m.name).sort() : [];
+  return { version: (await version.json()).version ?? '?', models };
 }
 
 const squash = (s) => fold(s).replace(/\s+/g, '');
@@ -78,14 +88,13 @@ export const looksGlued = (title) => /^\p{L}{8,}(\s+\(.*\))?$/u.test(String(titl
  * The answer is accepted only if it has exactly the same letters as the original: spaces, accents and
  * capitals may change, nothing else. A model that "improves" the title into another one is dropped.
  */
-export async function restoreTitle(title, lines = []) {
-  const base = process.env.OLLAMA_URL;
-  if (!base) throw new Error('The local model is not configured (OLLAMA_URL).');
-  const response = await fetch(`${base.replace(/\/$/, '')}/api/chat`, {
+export async function restoreTitle(title, lines = [], cfg) {
+  if (!llmReady(cfg)) throw new Error('The local model is not set up (Settings).');
+  const response = await fetch(`${base(cfg)}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: process.env.OLLAMA_RESTORE_MODEL || 'llama3.2:3b',
+      model: cfg.restoreModel || 'llama3.2:3b',
       stream: false,
       format: { type: 'object', properties: { title: { type: 'string' } }, required: ['title'] },
       options: { temperature: 0 },

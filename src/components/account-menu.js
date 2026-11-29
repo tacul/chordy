@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { KeyRound, LogOut } from 'lucide-react';
+import { KeyRound, LogOut, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -52,6 +52,13 @@ export function AccountMenu({ email }) {
         </div>
 
         <DropdownMenuSeparator />
+
+        <DropdownMenuItem className="min-h-11" asChild>
+          <Link href="/settings">
+            <Settings className="size-4" />
+            Settings
+          </Link>
+        </DropdownMenuItem>
 
         <DropdownMenuItem className="min-h-11" asChild>
           <Link href="/account/password">

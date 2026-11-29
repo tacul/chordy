@@ -1,6 +1,7 @@
 import { requireUserId } from '@/lib/session';
 import { candidates } from '@/lib/artist-lookup';
-import { llmConfigured } from '@/lib/llm-names';
+import { llmReady } from '@/lib/llm-names';
+import { getSetting, llmSettings } from '@/lib/settings';
 import { Page } from '@/components/page';
 import { ArtistsView } from '@/components/artists-view';
 
@@ -11,7 +12,7 @@ export default async function ArtistsPage() {
   const userId = await requireUserId();
   return (
     <Page>
-      <ArtistsView songs={candidates(userId)} ai={llmConfigured()} />
+      <ArtistsView songs={candidates(userId)} ai={llmReady(llmSettings(userId))} mxm={Boolean(getSetting(userId, 'musixmatch.key')) && getSetting(userId, 'musixmatch.enabled')} />
     </Page>
   );
 }

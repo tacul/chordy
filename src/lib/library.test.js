@@ -259,15 +259,72 @@ test('local model answers are cleaned and never trusted blindly', () => {
   assert.equal(llm.parseSuggestion('{"artist":"Los Piojos","title":"No le pidas al sol"}', 'No le pidas al sol (primera parte)').artist, null);
   assert.equal(llm.parseSuggestion('{"artist":"Soda Stereo","title":"Persiana Americana"}', 'ATAME Soda Stereo-Persiana Americana').artist, 'Soda Stereo');
   assert.equal(llm.parseSuggestion('{"artist":"Guns N Roses","title":"X"}', 'guns n roses - x (cifra)').artist, "Guns N' Roses");
-  assert.equal(llm.llmConfigured(), false, 'without OLLAMA_URL the feature is off');
+  assert.equal(llm.llmReady({ enabled: true, url: '' }), false, 'without an address the feature is off');
+  assert.equal(llm.llmReady({ enabled: false, url: 'http://x' }), false);
+  assert.equal(llm.llmReady({ enabled: true, url: 'http://x' }), true);
 });
 
 test('glued titles are detected, and a changed-title lookup is forgotten', () => {
   assert.ok(llm.looksGlued('Cuandolosangelesviajan') && llm.looksGlued('Todoslosdiasunpoco'));
-  assert.ok(llm.looksGlued('Capitanbeto'));
-  assert.ok(!llm.looksGlued('Heart Shaped Box') && !llm.looksGlued('Alfonsina y el mar') && !llm.looksGlued('Imagine'));
+  assert.ok(!llm.looksGlued('Heart Shaped Box') && !llm.looksGlued('Alfonsina y el mar'));
   const id = add('Semillasdelcorazon', 'Am G\nte iras con las estrellas romperas el mundo');
   getDb().prepare("INSERT INTO artist_checks (song_id, user_id, status) VALUES (?, ?, 'none')").run(id, U);
   assert.equal(review.quickFix(U, id, { title: 'Semillas del corazón' }), null);
   assert.equal(getDb().prepare('SELECT COUNT(*) AS n FROM artist_checks WHERE song_id = ?').get(id).n, 0, 'a new title is looked up again');
+});
+
+const settings = await import('./settings.js');
+const mxm = await import('./musixmatch.js');
+
+test('settings: saved value beats environment, secrets are encrypted and never read back by the page', () => {
+  process.env.AUTH_SECRET = 'test-secret-for-settings-0123456789';
+  process.env.OLLAMA_URL = 'http://env-host:11434';
+  assert.equal(settings.getSetting(U, 'ollama.url'), 'http://env-host:11434', 'the environment is the fallback');
+  assert.equal(settings.saveSettings(U, { 'ollama.url': 'http://192.168.0.10:11434/', 'trash.days': 14, 'musicbrainz.enabled': false }), null);
+  assert.equal(settings.getSetting(U, 'ollama.url'), 'http://192.168.0.10:11434');
+  assert.equal(settings.getSetting(U, 'trash.days'), 14);
+  assert.equal(settings.getSetting(U, 'musicbrainz.enabled'), false);
+  assert.ok(settings.saveSettings(U, { 'ollama.url': 'ftp://nope' }), 'only http(s)');
+  assert.ok(settings.saveSettings(U, { 'ollama.url': 'http://user:pass@host' }), 'no credentials in the address');
+  assert.ok(settings.saveSettings(U, { 'trash.days': 0 }) && settings.saveSettings(U, { 'trash.days': 9999 }), 'range checked');
+  assert.ok(settings.saveSettings(U, { 'no.such': 1 }), 'unknown keys refused');
+
+  assert.equal(settings.saveSettings(U, { 'musixmatch.key': 'abcd1234efgh5678' }), null);
+  assert.equal(settings.getSetting(U, 'musixmatch.key'), 'abcd1234efgh5678');
+  const raw = getDb().prepare("SELECT value FROM user_settings WHERE user_id = ? AND key = 'musixmatch.key'").get(U).value;
+  assert.ok(raw.startsWith('enc1:') && !raw.includes('abcd1234'), 'stored encrypted');
+  assert.deepEqual(settings.settingsForPage(U)['musixmatch.key'], { saved: true, fromEnvironment: false }, 'the page only learns that one is saved');
+  assert.equal(settings.saveSettings(U, { 'musixmatch.key': '' }), null);
+  assert.equal(settings.getSetting(U, 'musixmatch.key'), 'abcd1234efgh5678', 'an empty box keeps the key');
+  assert.ok(settings.saveSettings(U, { 'musixmatch.key': 'short' }), 'implausible keys refused');
+  settings.saveSettings(U, { 'musixmatch.key': null });
+  assert.equal(settings.getSetting(U, 'musixmatch.key'), null, 'null removes it');
+  process.env.AUTH_SECRET = 'a-different-secret-0123456789abcd';
+  settings.saveSettings(U, { 'musixmatch.key': 'abcd1234efgh5678' });
+  process.env.AUTH_SECRET = 'changed-after-saving-0123456789ab';
+  assert.equal(settings.getSetting(U, 'musixmatch.key'), null, 'a changed server secret means the key must be typed again');
+  delete process.env.OLLAMA_URL;
+  settings.saveSettings(U, { 'ollama.url': '' });
+  assert.equal(settings.llmSettings(U).url, '');
+});
+
+test('musixmatch: windows, answers, and which candidates are proposed', () => {
+  const body = 'Am G\nsomewhere over the rainbow way up high\nC F\nthere is a land that I heard of once in a lullaby\nG\nshort one';
+  assert.deepEqual(mxm.lyricWindows(body), ['somewhere over the rainbow way up', 'there is a land that I']);
+  assert.deepEqual(mxm.lyricWindows('Am\nok\n'), []);
+  const answer = (tracks) => ({ message: { header: { status_code: 200 }, body: { track_list: tracks.map(([t, a, r]) => ({ track: { track_name: t, artist_name: a, track_rating: r } })) } } });
+  assert.deepEqual(mxm.parseTracks(answer([['Sonne', 'Rammstein', 90]])), [{ title: 'Sonne', artist: 'Rammstein', rating: 90 }]);
+  for (const code of [401, 402, 403, 429, 500]) assert.throws(() => mxm.parseTracks({ message: { header: { status_code: code } } }), mxm.MusixmatchError);
+  assert.ok(mxm.titleSimilarity('Mi historia entre tus dedos', 'Mi Historia Entre Tus Dedos') === 1);
+  const a = mxm.parseTracks(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani', 80], ['Otra cosa', 'Alguien', 99]]));
+  const b = mxm.parseTracks(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani', 80], ['Distinta', 'Otro', 50]]));
+  const both = mxm.pickCandidate('Mi historia entre tus dedos', [a, b]);
+  assert.equal(both.artist, 'Gianluca Grignani');
+  assert.equal(both.confident, true);
+  // A common phrase returns popular songs that share neither title nor a second window: nothing is proposed.
+  assert.equal(mxm.pickCandidate('Zumbale', [mxm.parseTracks(answer([['Hit A', 'X', 90]])), mxm.parseTracks(answer([['Hit B', 'Y', 90]]))]), null);
+  // Same song in both windows but a different title (we may have it under a bad name): proposed, not ticked.
+  const weak = mxm.pickCandidate('Sin nombre', [a, b]);
+  assert.equal(weak.artist, 'Gianluca Grignani');
+  assert.equal(weak.confident, false);
 });

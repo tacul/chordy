@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Settings page (local model, Musixmatch key stored encrypted, service switches, trash days) and a Musixmatch lyric-search pass; migration `0012`.
 - Optional local model (Ollama) to read odd names; stable GPU device numbers for LXC (`extras/host`).
 - Setlists with their own key and capo per song; print/PDF; offline reader; quiet capo suggestion.
 - Lyrics search, import review, artist lookup (LRCLIB), smart tags; migrations `0010` and `0011`.

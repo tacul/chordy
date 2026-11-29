@@ -7,8 +7,8 @@ only ever as a **proposal you accept**:
 - **Review imports → Ask AI** (per song): fills the title and artist boxes; nothing is saved until you press Save.
 - **Fill in artists → "Ask the local model about N more"**: a second pass over the songs LRCLIB knew nothing about.
 
-Set `OLLAMA_URL` (and optionally `OLLAMA_MODEL`, default `chordy-names`) in the app's environment to turn it on.
-Without `OLLAMA_URL` the buttons do not appear. The only text sent is the song title, to the machine you name.
+Configure it in **Settings** (address, models; the page can test the server and list its models). `OLLAMA_URL` / `OLLAMA_MODEL`
+in the environment still work as the default. Without an address the buttons do not appear. The only text sent is the song title, to the machine you name.
 
 ## Why it is careful
 

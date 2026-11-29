@@ -5,7 +5,10 @@ import { requireUserId } from '@/lib/session';
 import { searchLyrics } from '@/lib/lyrics-search';
 import { markReviewed, quickFix, reviewSummary } from '@/lib/review';
 import { lookupArtist } from '@/lib/artist-lookup';
-import { askNames, llmConfigured, llmUp, looksGlued, restoreTitle } from '@/lib/llm-names';
+import { askNames, llmReady, llmUp, looksGlued, restoreTitle } from '@/lib/llm-names';
+import { getSetting, llmSettings } from '@/lib/settings';
+import { lyricWindows, pickCandidate, searchByLyrics, MusixmatchError } from '@/lib/musixmatch';
+import { prepared } from '@/lib/db';
 import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { getSong } from '@/lib/songs';
 import { applyRules, deleteRule, previewRule, saveRule, setRuleEnabled } from '@/lib/tag-rules';
@@ -85,8 +88,9 @@ export async function applyRulesAction() {
 
 /** Is the local model configured and answering? */
 export async function llmStatusAction() {
-  await requireUserId();
-  return { configured: llmConfigured(), up: await llmUp() };
+  const userId = await requireUserId();
+  const cfg = llmSettings(userId);
+  return { configured: llmReady(cfg), up: await llmUp(cfg) };
 }
 
 /** Asks the local model to read a song's title as "artist + title". A proposal only: nothing is saved. */
@@ -94,18 +98,46 @@ export async function suggestNamesAction(id) {
   const userId = await requireUserId();
   const song = getSong(userId, id);
   if (!song) return { error: 'That song is gone.' };
+  const cfg = llmSettings(userId);
+  if (!llmReady(cfg)) return { error: 'The local model is off or has no address. Set it up in Settings.' };
   try {
     let title = song.title;
     let restored = false;
     // A title that lost its spaces gets them back first (checked: same letters), using the first lyric lines as context.
     if (looksGlued(title)) {
       const lines = tokenizeSheet(song.body).filter((l) => l.type === 'lyrics' && l.text.trim().length > 14).slice(0, 2).map((l) => l.text.trim());
-      const fixed = await restoreTitle(title, lines);
+      const fixed = await restoreTitle(title, lines, cfg);
       if (fixed && fixed !== title) { title = fixed; restored = true; }
     }
-    const result = await askNames(title);
+    const result = await askNames(title, cfg);
     return result ? { ...result, restored } : { error: 'The model gave no usable answer.' };
   } catch (error) {
     return { error: error.name === 'TimeoutError' ? 'The local model took too long (is its GPU busy?). Try again.' : `The local model is not available (${error.message}).` };
+  }
+}
+
+/** Musixmatch: finds the song a couple of lyric lines belong to. A proposal only; cached per song. */
+export async function lookupLyricsAction(songId, force = false) {
+  const userId = await requireUserId();
+  if (!getSetting(userId, 'musixmatch.enabled')) return { status: 'error', message: 'Musixmatch is turned off in Settings.' };
+  const key = getSetting(userId, 'musixmatch.key');
+  if (!key) return { status: 'error', message: 'Add your Musixmatch key in Settings first.' };
+  const song = getSong(userId, songId);
+  if (!song) return { status: 'error', message: 'That song is gone.' };
+  if (!force) {
+    const cached = prepared('SELECT status, result FROM artist_checks_lyrics WHERE song_id = ? AND user_id = ?').get(song.id, userId);
+    if (cached) return { status: cached.status, proposal: cached.result ? JSON.parse(cached.result) : null, cached: true };
+  }
+  const windows = lyricWindows(song.body);
+  if (windows.length < 2) return { status: 'none', proposal: null, note: 'not enough lyric lines to search with' };
+  try {
+    const perWindow = [];
+    for (const words of windows) perWindow.push(await searchByLyrics(key, words));
+    const proposal = pickCandidate(song.title, perWindow);
+    const status = proposal ? 'found' : 'none';
+    prepared('INSERT OR REPLACE INTO artist_checks_lyrics (song_id, user_id, status, result) VALUES (?, ?, ?, ?)').run(song.id, userId, status, proposal ? JSON.stringify(proposal) : null);
+    return { status, proposal };
+  } catch (error) {
+    return { status: 'error', message: error instanceof MusixmatchError ? error.message : `Musixmatch failed (${error.message}).` };
   }
 }
