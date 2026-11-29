@@ -1,0 +1,18 @@
+[Unit]
+Description=Chordy: country, language and year for new songs (MusicBrainz + lyrics)
+After=network-online.target chordy.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=chordy
+Group=chordy
+WorkingDirectory=/opt/chordy/importer
+EnvironmentFile=/etc/chordy/chordy.env
+ExecStart=/usr/local/bin/node /opt/chordy/importer/bin/chordy-enrich.js --nuevas
+TimeoutStartSec=30min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/chordy
+PrivateTmp=true

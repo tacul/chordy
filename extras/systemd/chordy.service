@@ -1,0 +1,22 @@
+[Unit]
+Description=Chordy (chord songbook)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=chordy
+Group=chordy
+WorkingDirectory=/opt/chordy/app
+EnvironmentFile=/etc/chordy/chordy.env
+ExecStartPre=/usr/local/bin/node scripts/migrate.js
+ExecStart=/usr/local/bin/node server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/chordy
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

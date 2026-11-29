@@ -1,5 +1,12 @@
 # Chordy
 
+> **This is a fork of [meceware/chordy](https://github.com/meceware/chordy)** with extra features:
+> import from files, folders and URLs, bulk edit, merge and duplicate finder, Explore, version
+> tabs, a fit-to-screen sheet, and password sign-in. See [docs/fork/features.md](docs/fork/features.md),
+> [deploy](docs/fork/deploy.md), [importer](docs/fork/importer.md) and
+> [staying in sync with upstream](docs/fork/upstream-sync.md). The default branch is `chordy-plus`;
+> `main` mirrors upstream. The rest of this README is upstream's.
+
 Chordy is a songbook for guitarists that you run on your own server. Keep your chord sheets in one
 place, change their key in one tap, see how every chord is played, and let the page scroll while
 both hands are on the guitar. It works best on a phone, and you can install it like an app.

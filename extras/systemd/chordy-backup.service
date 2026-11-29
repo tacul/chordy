@@ -1,0 +1,11 @@
+[Unit]
+Description=Chordy: nightly database backup
+
+[Service]
+Type=oneshot
+User=chordy
+Group=chordy
+WorkingDirectory=/opt/chordy/app
+EnvironmentFile=/etc/chordy/chordy.env
+ExecStart=/usr/local/bin/node scripts/backup.js
+ReadWritePaths=/var/lib/chordy

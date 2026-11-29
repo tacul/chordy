@@ -1,0 +1,6 @@
+#!/bin/sh
+# Wrapper for the importer: loads the app's environment and runs as the app's user.
+# Usage: chordy-add --help
+set -a; . /etc/chordy/chordy.env; set +a
+cd /opt/chordy/importer
+exec runuser -u chordy -- /usr/local/bin/node /opt/chordy/importer/bin/chordy-add.js "$@"
