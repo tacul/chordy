@@ -17,6 +17,8 @@ comments and some labels are in Spanish (the fork is used in Spanish); the struc
 | **Bulk edit** | `src/components/bulk-bar.js`, `src/lib/songs.js` | Tags (add / remove / replace), artist, country, language, year, date added, delete. |
 | **Merge two songs** | `src/components/merge-dialog.js`, `src/lib/merge.js` | Keep both as versions, or combine into one; pick A or B per field. Backup before deleting. |
 | **Find duplicates** | `/songs/duplicates` | Groups songs with the same lyrics; default is to add them as versions of the best-documented one. Optional: delete exact copies. |
+| **Trash** | `src/lib/trash.js`, `/songs/trash` | Every delete (single, bulk, merge, duplicate) keeps the song 30 days, with its tags and history. Always delete through `trashSongs`. |
+| **Song history** | `src/lib/history.js`, `/songs/[id]/history` | State before an edit that changed the sheet or main data; at most one per 10 min, last 30; restore is undoable. |
 | **Tools menu** | `src/components/song-list.js` | Select songs, find duplicates, import. |
 
 ## How versions work

@@ -22,6 +22,23 @@ too; use the upstream instructions and build from this fork.
 8. **Importer:** `cp -r extras/importer /opt/chordy/importer && (cd /opt/chordy/importer && npm ci)`
    and put `extras/chordy-add` in `/usr/local/bin`.
 
+## HTTPS and several addresses
+
+`SITE_URL` is the address cookies and sign-in links are built for. To reach Chordy by more than one
+address (for example `https://…ts.net` through `tailscale serve` and `http://<lan-ip>:3000` at
+home), set:
+
+```
+SITE_URL=https://your-host.your-tailnet.ts.net:8445
+TRUSTED_ORIGINS=http://192.168.0.10:3000,http://chordy.lan:3000
+INSECURE_COOKIES=true
+```
+
+`TRUSTED_ORIGINS` lists the extra origins allowed to sign in. `INSECURE_COOKIES=true` drops the
+`Secure` flag so the session also works over plain http; only use it when every address is on your
+LAN or tailnet. `tailscale serve --bg --https=8445 http://<chordy-ip>:3000` publishes it inside the
+tailnet only (not to the internet). HTTPS is what lets a phone install Chordy as a full PWA.
+
 Without SMTP the sign-in code is printed in `journalctl -u chordy`. Set a password from the
 account menu so you don't need it. With `DISABLE_SIGNUP=true` only existing accounts can sign in;
 leave it `false` just until your account exists.

@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [chordy-plus]
+  pull_request:
+    branches: [chordy-plus]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          AUTH_SECRET: ci-only-not-a-secret
+          SITE_URL: http://localhost:3000
+          DATABASE_PATH: ${{ runner.temp }}/ci.db

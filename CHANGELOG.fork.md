@@ -1,5 +1,10 @@
 # Fork changelog
 
+## Unreleased
+- Trash (30 days) and per-song history; migration `0009_trash_history.sql`.
+- `TRUSTED_ORIGINS` / `INSECURE_COOKIES` to use HTTPS and LAN http side by side.
+- Tests for the fork's library functions (`src/lib/library.test.js`) and a CI workflow.
+
 ## 1.0.0
 - Import from files, folders and URLs; date added kept from the file's modification time.
 - Email + password sign-in (sign-up stays disabled).
