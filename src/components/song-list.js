@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, Trash2, Music2, Play, Search, Star, Wrench } from 'lucide-react';
+import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, ListMusic, Trash2, WifiOff, Music2, Play, Search, Star, Wrench } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
 import { Button } from '@/components/ui/button';
 import {
@@ -203,6 +203,18 @@ export function SongList({ songs, trashCount = 0 }) {
             <DropdownMenuItem onSelect={() => (selecting ? stopSelecting() : setSelecting(true))} className="min-h-11 gap-2">
               <CheckSquare className="size-4" />
               {selecting ? 'Stop selecting' : 'Select songs (bulk edit, merge)'}
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/setlists">
+                <ListMusic className="size-4" />
+                Setlists
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <a href="/offline/setlists">
+                <WifiOff className="size-4" />
+                Offline setlists
+              </a>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11 gap-2">
               <Link href="/songs/duplicates">

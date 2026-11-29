@@ -10,6 +10,10 @@ import { MetronomeDrawer } from '@/components/metronome-drawer';
 import { SaveNotice } from '@/components/save-notice';
 import { SongCard } from '@/components/song-card';
 import { VersionTabs } from '@/components/version-tabs';
+import { SetlistBar } from '@/components/setlist-bar';
+import { CapoHint } from '@/components/capo-hint';
+import { suggestCapo } from '@/lib/capo';
+import { saveItemCapo, saveItemTranspose } from '@/app/setlists/actions';
 import { FitColumns } from '@/components/fit-sheet';
 import { ChordGrid, ChordVisibility, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
 import { VideoTutorial } from '@/components/video-tutorial';
@@ -62,11 +66,17 @@ function ChordsCard({ chords, shapes, prefs, onOpen }) {
  * the text size; the tutorial and the song's chords, both folded; then the sheet. What is used while
  * playing is in the play bar, and a chord tapped in the sheet opens its shapes.
  */
-export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
+export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null }) {
   const narrow = useMediaQuery('(max-width: 639px)');
   const defaultFontSize = narrow ? 0.9375 : 1.0625;
 
-  const [transpose, setTranspose] = useState(song.transpose);
+  const [transpose, setTranspose] = useState(baseSong.transpose);
+  // In a setlist the capo belongs to the setlist entry; otherwise it is the song's own.
+  const [capo, setCapo] = useState(baseSong.capo);
+  const song = useMemo(() => ({ ...baseSong, capo }), [baseSong, capo]);
+  const [capoApplied, setCapoApplied] = useState(null);
+  const [capoDismissed, setCapoDismissed] = useState(false);
+  const [capoHint, setCapoHint] = useStoredChoice('chordy.capo.hint', 'on', ['on', 'off']);
   const [view, setView] = useState('all');
   const [fontSize, setFontSize] = useState(null);
   const [tempo, setTempo] = useState(song.bpm ?? DEFAULT_BPM);
@@ -96,7 +106,8 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
   // Local state drives the render so every tap is instant; each write is coalesced so a run of
   // taps costs one round trip. None of these has a save button, so a failure has to be visible.
   const saves = [
-    useAutosave(transpose, (value) => saveTranspose(song.id, value), { initial: song.transpose }),
+    useAutosave(transpose, (value) => (setlist ? saveItemTranspose(setlist.item.id, value) : saveTranspose(song.id, value)), { initial: baseSong.transpose }),
+    useAutosave(capo, (value) => (setlist ? saveItemCapo(setlist.item.id, value) : Promise.resolve()), { initial: baseSong.capo }),
     useAutosave(tempo, (value) => saveBpm(song.id, value), { initial: song.bpm ?? DEFAULT_BPM }),
     useAutosave(pattern, (value) => saveMetronome(song.id, serialisePattern(value)), { serialise: serialisePattern }),
     useAutosave(speed, (value) => saveScrollSpeed(song.id, value), { initial: initialSpeed(song.scrollSpeed) }),
@@ -145,6 +156,22 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
     [song.body, transpose],
   );
 
+  // A quiet capo suggestion, only when the shapes are mostly barre chords and a capo would open them.
+  const capoSuggestion = useMemo(
+    () => (capoHint === 'on' && !capoDismissed && !capoApplied ? suggestCapo(chords, transpose + TRANSPOSE_LIMIT) : null),
+    [chords, capoHint, capoDismissed, capoApplied, transpose],
+  );
+  const applyCapo = () => {
+    setTranspose((t) => t - capoSuggestion.capo);
+    setCapoApplied(capoSuggestion.capo);
+    if (setlist) setCapo(capoSuggestion.capo);
+  };
+  const undoCapo = () => {
+    setTranspose((t) => t + capoApplied);
+    if (setlist) setCapo(baseSong.capo);
+    setCapoApplied(null);
+  };
+
   // The sheet and the chord card open the same dialog.
   const openChord = setChord;
   const openPanel = (name) => setPanel((current) => (current === name ? null : name));
@@ -170,6 +197,8 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
       <div className="flex-1">
         <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-10 lg:pt-6">
           <article className="min-w-0 space-y-5">
+            {setlist ? <SetlistBar context={setlist} capo={capo} onCapo={setCapo} /> : null}
+
             <div className="hide-in-stage">
               <SongCard
                 song={song}
@@ -181,6 +210,15 @@ export function SongSheet({ song, shapes, prefs, songs, versions = [] }) {
                 sizeControl={sizeControl}
               />
             </div>
+
+            <CapoHint
+              suggestion={capoSuggestion}
+              applied={capoApplied}
+              onApply={applyCapo}
+              onUndo={undoCapo}
+              onDismiss={() => setCapoDismissed(true)}
+              onNever={() => setCapoHint('off')}
+            />
 
             <div className="no-print hide-in-stage flex items-center gap-2">
               <Columns3 className="size-4 text-muted-foreground" />

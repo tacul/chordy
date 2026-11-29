@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Download, Ellipsis, Headphones, History, PencilLine, Printer, Trash2 } from 'lucide-react';
+import { Download, Ellipsis, Headphones, History, ListPlus, PencilLine, Printer, Trash2 } from 'lucide-react';
+import { AddToSetlist } from '@/components/add-to-setlist';
 import { Button } from '@/components/ui/button';
 import { FavouriteButton } from '@/components/favourite-button';
 import {
@@ -32,6 +33,7 @@ import { cn } from '@/lib/utils';
  */
 export function SongActions({ songId, title, favourite, mediaUrl, className }) {
   const [confirming, setConfirming] = useState(false);
+  const [listing, setListing] = useState(false);
   const [, startTransition] = useTransition();
 
   return (
@@ -66,6 +68,10 @@ export function SongActions({ songId, title, favourite, mediaUrl, className }) {
               Download as Markdown
             </a>
           </DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => setListing(true)}>
+            <ListPlus className="size-4" />
+            Add to setlist
+          </DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-11">
             <Link href={`/songs/${songId}/history`}>
               <History className="size-4" />
@@ -83,6 +89,8 @@ export function SongActions({ songId, title, favourite, mediaUrl, className }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {listing ? <AddToSetlist songIds={[songId]} onClose={() => setListing(false)} /> : null}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

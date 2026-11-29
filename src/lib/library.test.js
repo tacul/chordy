@@ -137,3 +137,43 @@ test('merging two songs keeps the best data, unions tags and trashes the other',
   assert.equal(songs.getSong(U, b), null);
   assert.ok(trash.listTrash(U).some((t) => t.title === 'Merge B' && t.reason === 'merged'));
 });
+
+const setlists = await import('./setlists.js');
+
+test('setlists keep their own transpose and capo without touching the song', () => {
+  const a = add('Set A', sheet('setlist song a lyrics long enough here'), { capo: 2 });
+  const b = add('Set B', sheet('setlist song b lyrics long enough here'));
+  const id = setlists.createSetlist(U, 'Friday');
+  assert.equal(setlists.addSongs(U, id, [a, b, 999999]), 2, 'unknown songs are skipped');
+  const [first, second] = setlists.getSetlist(U, id).items;
+  assert.equal(first.capo, 2, 'the song capo is copied as the starting value');
+
+  setlists.updateItem(U, first.id, { transpose: 3, capo: 5 });
+  assert.equal(songs.getSong(U, a).capo, 2, 'the song itself is unchanged');
+  assert.equal(setlists.getSetlist(U, id).items[0].transpose, 3);
+  assert.equal(setlists.getSetlist(U, id).items[0].capo, 5);
+
+  assert.ok(setlists.moveItem(U, first.id, 1));
+  assert.deepEqual(setlists.getSetlist(U, id).items.map((i) => i.songId), [b, a]);
+  const context = setlists.itemContext(U, id, a);
+  assert.equal(context.index, 1);
+  assert.equal(context.prev.songId, b);
+  assert.equal(context.next, null);
+  assert.equal(setlists.itemContext('someone-else', id, a), null);
+
+  setlists.removeItem(U, second.id);
+  assert.equal(setlists.getSetlist(U, id).items.length, 1);
+  assert.equal(setlists.exportSetlist(U, id).items[0].body.includes('setlist song a'), true);
+});
+
+test('deleting a song removes it from setlists; deleting a setlist keeps the songs', () => {
+  const a = add('Set C', sheet('setlist song c lyrics long enough here'));
+  const id = setlists.createSetlist(U, 'Temp');
+  setlists.addSongs(U, id, [a]);
+  songs.deleteSong(U, a);
+  assert.equal(setlists.getSetlist(U, id).items.length, 0);
+  const b = add('Set D', sheet('setlist song d lyrics long enough here'));
+  setlists.addSongs(U, id, [b]);
+  setlists.deleteSetlist(U, id);
+  assert.ok(songs.getSong(U, b));
+});

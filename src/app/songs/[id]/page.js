@@ -6,6 +6,7 @@ import { getSong, listSongs, recordView } from '@/lib/songs';
 import { chordShapeLibrary } from '@/lib/chord-shapes';
 import { chordPrefs } from '@/lib/chord-prefs';
 import { versionsOf } from '@/lib/versions';
+import { itemContext } from '@/lib/setlists';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -16,8 +17,9 @@ export async function generateMetadata({ params }) {
   return { title: song.artist ? `${song.title} — ${song.artist}` : song.title };
 }
 
-export default async function SongPage({ params }) {
+export default async function SongPage({ params, searchParams }) {
   const { id } = await params;
+  const query = await searchParams;
   const userId = await requireUserId();
   const song = getSong(userId, id);
 
@@ -26,12 +28,16 @@ export default async function SongPage({ params }) {
   // Recording the visit after the response keeps it off the render path entirely.
   after(() => recordView(userId, song.id));
 
+  // Opened from a setlist: its own transpose and capo apply, and the song itself is left alone.
+  const context = query?.setlist ? itemContext(userId, query.setlist, song.id, query.item) : null;
+
   // Title order, the sequence the songs drawer steps through.
   const songs = listSongs(userId);
 
   return (
     <SongSheet
-      song={song}
+      song={context ? { ...song, transpose: context.item.transpose, capo: context.item.capo } : song}
+      setlist={context}
       shapes={chordShapeLibrary(userId)}
       prefs={chordPrefs(song.id)}
       songs={songs}

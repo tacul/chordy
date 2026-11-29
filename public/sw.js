@@ -1,10 +1,11 @@
 // Named after the release
-const CACHE = 'chordy-v1';
+const CACHE = 'chordy-v2';
 
 // Bare paths only. Next serves its own icon conventions under a content hash, so `/icon.svg`
 // and `/apple-icon.png` would never be read back at the URL the page asks for.
 const PRECACHE = [
   '/offline',
+  '/offline/setlists',
   '/manifest.webmanifest',
   '/favicon.ico',
   '/icons/icon-192.png',
@@ -19,10 +20,13 @@ async function precache() {
   // An unstyled offline page is barely better than the browser's error, and its CSS and JS are
   // only in the cache if some other visited page happened to share them. Take the asset list
   // from the markup just stored rather than guessing at build hashes.
-  const offline = await cache.match('/offline');
-  if (!offline) return;
-
-  const assets = new Set([...(await offline.text()).matchAll(/["'](\/_next\/static\/[^"']+)["']/g)].map((m) => m[1]));
+  const assets = new Set();
+  for (const path of ['/offline', '/offline/setlists']) {
+    const page = await cache.match(path);
+    if (!page) continue;
+    for (const m of (await page.text()).matchAll(/["'](\/_next\/static\/[^"']+)["']/g)) assets.add(m[1]);
+  }
+  if (assets.size === 0) return;
   await Promise.allSettled([...assets].map((path) => cache.add(path)));
 }
 
@@ -64,7 +68,9 @@ self.addEventListener('fetch', (event) => {
   // Pages and RSC payloads are never cached: each one is somebody's signed-in view of their own
   // songs. Offline gets the fallback page rather than a stale or foreign sheet.
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/offline')));
+    // The offline reader of saved setlists is itself the page to show when there is no network.
+    const fallback = url.pathname === '/offline/setlists' ? request : '/offline';
+    event.respondWith(fetch(request).catch(() => caches.match(fallback).then((hit) => hit ?? caches.match('/offline'))));
     return;
   }
 

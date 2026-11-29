@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, GitMerge, Tags, Trash2, UserRound, X, Globe } from 'lucide-react';
+import { CalendarDays, GitMerge, ListPlus, Tags, Trash2, UserRound, X, Globe } from 'lucide-react';
 import { MergeDialog } from '@/components/merge-dialog';
+import { AddToSetlist } from '@/components/add-to-setlist';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TagPicker } from '@/components/tag-picker';
@@ -36,6 +37,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
   const [date, setDate] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [merging, setMerging] = useState(false);
+  const [listing, setListing] = useState(false);
 
   const n = ids.length;
   const songs = `${n} song${n === 1 ? '' : 's'}`;
@@ -99,6 +101,9 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
                 <Icon className="size-4" />
               </Button>
             ))}
+            <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" disabled={n === 0} onClick={() => setListing(true)} aria-label="Add to setlist" title="Add to a setlist">
+              <ListPlus className="size-4" />
+            </Button>
             {n === 2 ? (
               <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" onClick={() => setMerging(true)} aria-label="Merge" title="Merge these two songs">
                 <GitMerge className="size-4" />
@@ -169,6 +174,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
 
         {message ? <p role="alert" className="text-sm text-destructive">{message}</p> : null}
       </div>
+      {listing ? <AddToSetlist songIds={ids} onClose={() => setListing(false)} onDone={() => onDone(n)} /> : null}
       {merging ? <MergeDialog ids={ids} onClose={() => setMerging(false)} onDone={() => { setMerging(false); onDone(2); }} /> : null}
     </div>
   );
