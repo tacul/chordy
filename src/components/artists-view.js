@@ -51,12 +51,24 @@ export function ArtistsView({ songs, ai = false }) {
     setRunning(true);
     stopRef.current = false;
     setMessage(null);
+    let read = 0;
+    let named = 0;
+    let failed = false;
     for (const song of none) {
       if (stopRef.current) break;
       const r = await suggestNamesAction(song.id);
-      if (r.error) { setMessage(r.error); break; }
+      if (r.error) { setMessage(r.error); failed = true; break; }
+      read += 1;
+      if (r.artist) named += 1;
       setResults((prev) => ({ ...prev, [song.id]: r.artist ? { status: 'found', proposal: { artist: r.artist, track: r.title, score: null, alternatives: [], ambiguous: false, source: 'name' } } : { status: 'checked' } }));
       if (r.artist) setOn((prev) => ({ ...prev, [song.id]: true }));
+    }
+    if (!failed) {
+      setMessage(
+        named > 0
+          ? `The local model read ${read} titles and found an artist written in ${named} of them (ticked below).`
+          : `The local model read ${read} titles and none of them names an artist. That is expected here: the model only reads what the title says, and the titles that did say it were already fixed. The rest need an artist typed by hand (in Review imports) or a match from the lyrics service.`,
+      );
     }
     setRunning(false);
   };
