@@ -179,3 +179,46 @@ export function deleteSong(userId, id) {
     pruneTags(userId);
   })();
 }
+
+/**
+ * Edicion masiva (homelab): aplica el mismo cambio a varias canciones, todo en una transaccion.
+ * `changes`: { addTags, removeTags, setTags (reemplaza), artist, country, language, year,
+ * createdAt }. Solo se toca lo que viene en `changes`; un campo en null limpia el valor.
+ * Devuelve cuantas canciones tocó (las de otro usuario no cuentan).
+ */
+export function bulkUpdateSongs(userId, ids, changes) {
+  const list = [...new Set(ids.map(Number))].filter(Number.isInteger);
+  const db = getDb();
+  return db.transaction(() => {
+    const owned = list.filter((id) => prepared('SELECT 1 FROM songs WHERE id = ? AND user_id = ?').get(id, userId));
+    const columns = { artist: 'artist', country: 'country', language: 'language', year: 'year', createdAt: 'created_at' };
+    for (const id of owned) {
+      for (const [key, column] of Object.entries(columns)) {
+        if (key in changes) prepared(`UPDATE songs SET ${column} = ? WHERE id = ? AND user_id = ?`).run(changes[key], id, userId);
+      }
+      if (Array.isArray(changes.setTags)) prepared(WRITE.clearSongTags).run(id);
+      const add = [...(changes.setTags ?? []), ...(changes.addTags ?? [])];
+      for (const name of add) {
+        prepared(WRITE.insertTag).run(userId, name);
+        prepared(WRITE.linkTag).run(id, prepared(WRITE.findTag).get(userId, name).id);
+      }
+      for (const name of changes.removeTags ?? []) {
+        const tag = prepared(WRITE.findTag).get(userId, name);
+        if (tag) prepared('DELETE FROM song_tags WHERE song_id = ? AND tag_id = ?').run(id, tag.id);
+      }
+      prepared('UPDATE songs SET updated_at = ? WHERE id = ? AND user_id = ?').run(Date.now(), id, userId);
+    }
+    pruneTags(userId);
+    return owned.length;
+  })();
+}
+
+export function deleteSongs(userId, ids) {
+  const list = [...new Set(ids.map(Number))].filter(Number.isInteger);
+  return getDb().transaction(() => {
+    let n = 0;
+    for (const id of list) n += prepared(WRITE.remove).run(id, userId).changes;
+    pruneTags(userId);
+    return n;
+  })();
+}

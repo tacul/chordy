@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
-import { createSong, updateSong, deleteSong, findDuplicate } from '@/lib/songs';
+import { createSong, updateSong, deleteSong, findDuplicate, bulkUpdateSongs, deleteSongs } from '@/lib/songs';
 import { normaliseKey } from '@/lib/song-key';
 
 function clean(value) {
@@ -72,4 +72,44 @@ export async function removeSong(id) {
   deleteSong(userId, id);
   revalidatePath('/', 'max');
   redirect('/');
+}
+
+const MAX_BULK = 2000;
+const tagList = (list) => [...new Set((list ?? []).map((t) => String(t).trim().slice(0, 40)).filter(Boolean))];
+
+/** Edicion masiva (homelab): valida y aplica `changes` a las canciones `ids` del usuario. */
+export async function bulkEditSongs(ids, input) {
+  const userId = await requireUserId();
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BULK) return { error: 'Choose between 1 and 2000 songs.' };
+
+  const changes = {};
+  if (input.addTags?.length) changes.addTags = tagList(input.addTags);
+  if (input.removeTags?.length) changes.removeTags = tagList(input.removeTags);
+  if (input.setTags) changes.setTags = tagList(input.setTags);
+  if ('artist' in input) changes.artist = clean(input.artist) ?? 'Unknown';
+  if ('country' in input) changes.country = clean(input.country)?.toUpperCase().slice(0, 2) ?? null;
+  if ('language' in input) changes.language = clean(input.language)?.toLowerCase().slice(0, 3) ?? null;
+  if ('year' in input) {
+    const y = number(input.year);
+    if (input.year !== null && input.year !== '' && !(y && y >= 1000 && y <= 2100)) return { error: 'Year must be between 1000 and 2100.' };
+    changes.year = y ?? null;
+  }
+  if ('createdAt' in input) {
+    const t = Number(input.createdAt);
+    if (!Number.isFinite(t) || t < 0 || t > Date.now() + 86400000) return { error: 'That date is not valid.' };
+    changes.createdAt = Math.trunc(t);
+  }
+  if (Object.keys(changes).length === 0) return { error: 'Nothing to change.' };
+
+  const count = bulkUpdateSongs(userId, ids, changes);
+  revalidatePath('/', 'max');
+  return { count };
+}
+
+export async function bulkDeleteSongs(ids) {
+  const userId = await requireUserId();
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BULK) return { error: 'Choose between 1 and 2000 songs.' };
+  const count = deleteSongs(userId, ids);
+  revalidatePath('/', 'max');
+  return { count };
 }

@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, Music2, Play, Search, Star } from 'lucide-react';
+import { ArrowDownUp, Check, CheckSquare, Music2, Play, Search, Star } from 'lucide-react';
+import { BulkBar } from '@/components/bulk-bar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -125,6 +126,21 @@ export function SongList({ songs }) {
 
   const searching = query.trim() !== '';
 
+  // Seleccion y edicion masiva (homelab).
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const [done, setDone] = useState(null);
+  const toggleSong = (id) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+
   const results = useMemo(() => {
     // A fuzzy search is already ranked by relevance, so sorting it again would throw the
     // ranking away; the chosen order applies to the unfiltered list.
@@ -167,6 +183,19 @@ export function SongList({ songs }) {
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </label>
+
+        <Button
+          type="button"
+          variant={selecting ? 'default' : 'outline'}
+          size="icon"
+          className="size-11 rounded-xl"
+          aria-label="Select songs"
+          aria-pressed={selecting}
+          title="Select songs"
+          onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+        >
+          <CheckSquare className="size-4" />
+        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -223,6 +252,18 @@ export function SongList({ songs }) {
         </div>
       ) : null}
 
+      {selecting ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setPicked(new Set(results.map((song) => song.id)))}>
+            Select all {results.length} shown
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="h-9 rounded-lg" disabled={picked.size === 0} onClick={() => setPicked(new Set())}>
+            Clear
+          </Button>
+          {done != null ? <span role="status" className="text-muted-foreground">Updated {done} song{done === 1 ? '' : 's'}.</span> : null}
+        </div>
+      ) : null}
+
       {results.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
           {searching ? `Nothing matches “${query}”.` : 'Nothing here yet.'}
@@ -230,10 +271,22 @@ export function SongList({ songs }) {
       ) : (
         <SongRows>
           {results.map((song) => (
-            <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} />
+            <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} selecting={selecting} selected={picked.has(song.id)} onToggle={toggleSong} />
           ))}
         </SongRows>
       )}
+
+      {selecting ? (
+        <>
+          <div aria-hidden className="h-40" />
+          <BulkBar
+            ids={[...picked]}
+            allTags={tagCounts.map(([name]) => name)}
+            onDone={(count) => { setDone(count); setPicked(new Set()); }}
+            onCancel={stopSelecting}
+          />
+        </>
+      ) : null}
     </section>
   );
 }

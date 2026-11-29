@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, Music2, Star } from 'lucide-react';
+import { Check, ChevronRight, Music2, Star } from 'lucide-react';
 import { TagPill } from '@/components/tag-pills';
 import { artistOf } from '@/lib/display';
 import { cn } from '@/lib/utils';
@@ -62,21 +62,31 @@ export function SongRows({ className, children }) {
  *
  * `current` marks the song already on screen, in the songs dialog.
  */
-export function SongRow({ song, meta, current = false, onClick }) {
+export function SongRow({ song, meta, current = false, onClick, selecting = false, selected = false, onToggle }) {
   const tags = song.tags ?? [];
   const tagged = tags.length > 0;
 
+  // Modo seleccion (homelab): la fila alterna la casilla en vez de abrir la cancion.
+  const Wrapper = selecting ? 'button' : Link;
+  const wrapperProps = selecting
+    ? { type: 'button', onClick: () => onToggle(song.id), role: 'checkbox', 'aria-checked': selected }
+    : { href: `/songs/${song.id}`, onClick };
+
   return (
     <li>
-      <Link
-        href={`/songs/${song.id}`}
-        onClick={onClick}
+      <Wrapper
+        {...wrapperProps}
         aria-current={current ? 'page' : undefined}
         className={cn(
-          'flex min-h-[4.5rem] items-center gap-3 px-3 py-3 transition-colors outline-none hover:bg-accent focus-visible:bg-accent @lg:px-4',
-          current && 'bg-accent',
+          'flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:bg-accent @lg:px-4',
+          (current || selected) && 'bg-accent',
         )}
       >
+        {selecting ? (
+          <span className={cn('grid size-6 shrink-0 place-items-center rounded-md border', selected ? 'border-foreground bg-foreground text-background' : 'border-input')} aria-hidden>
+            {selected ? <Check className="size-4" /> : null}
+          </span>
+        ) : null}
         {/* The key, where a song has one, is the thing you check before you start to play. A
             favourite wears a star on the tile's corner, so the title keeps its whole line. */}
         <span className="relative shrink-0">
@@ -110,8 +120,8 @@ export function SongRow({ song, meta, current = false, onClick }) {
           {meta ? <span className="italic">{meta}</span> : null}
         </span>
 
-        <ChevronRight className="-ml-1 size-4 shrink-0 text-muted-foreground/60" aria-hidden />
-      </Link>
+        {selecting ? null : <ChevronRight className="-ml-1 size-4 shrink-0 text-muted-foreground/60" aria-hidden />}
+      </Wrapper>
     </li>
   );
 }
