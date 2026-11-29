@@ -36,6 +36,16 @@ function run(args) {
   });
 }
 
+// Ruta relativa de un archivo subido como carpeta: cada tramo se limpia y no puede salirse de la
+// carpeta de trabajo (nada de "..", ni rutas absolutas, ni caracteres de control).
+function safePath(relative, fallback) {
+  const parts = String(relative || '')
+    .split(/[\\/]+/)
+    .map((p) => p.replace(/[\u0000-\u001f]/g, '_').slice(0, 180))
+    .filter((p) => p && p !== '.' && p !== '..');
+  return parts.length ? parts.slice(-8) : [fallback];
+}
+
 // Solo el nombre, sin rutas ni caracteres raros: el nombre se usa para deducir titulo y artista.
 function safeName(name, i) {
   const base = basename(String(name || `archivo-${i}`)).replace(/[\u0000-\u001f/\\]/g, '_').slice(0, 180);
@@ -59,6 +69,8 @@ export async function POST(request) {
   const files = form.getAll('files').filter((f) => typeof f === 'object' && f && typeof f.arrayBuffer === 'function');
   // Fecha de modificacion que informa el navegador, para ordenar por "Recently added".
   const mtimes = form.getAll('mtimes').map((m) => Number(m));
+  // Ruta dentro de la carpeta elegida (subir carpeta); vacia cuando son archivos sueltos.
+  const paths = form.getAll('paths').map(String);
 
   if (!url && files.length === 0) return Response.json({ error: 'Falta un archivo o una direccion.' }, { status: 400 });
   if (url && !/^https?:\/\/[^\s]+$/i.test(url)) return Response.json({ error: 'La direccion tiene que empezar con http:// o https://' }, { status: 400 });
@@ -79,12 +91,16 @@ export async function POST(request) {
       await import('node:fs/promises').then((fs) => fs.mkdir(upload));
       const used = new Set();
       for (const [i, f] of files.entries()) {
-        let name = safeName(f.name, i);
-        while (used.has(name)) name = `${i}-${name}`;
-        used.add(name);
-        await writeFile(join(upload, name), Buffer.from(await f.arrayBuffer()));
+        const parts = paths[i] ? safePath(paths[i], safeName(f.name, i)) : [safeName(f.name, i)];
+        let rel = parts.join('/');
+        // Mismo nombre en la misma carpeta: se desambigua con una carpeta, sin tocar el nombre del archivo.
+        if (used.has(rel)) rel = [`copia-${i}`, ...parts].join('/');
+        used.add(rel);
+        const target = join(upload, ...rel.split('/'));
+        await import('node:fs/promises').then((fs) => fs.mkdir(join(target, '..'), { recursive: true }));
+        await writeFile(target, Buffer.from(await f.arrayBuffer()));
         const t = mtimes[i];
-        if (Number.isFinite(t) && t > 0 && t <= Date.now() + 86400000) await utimes(join(upload, name), new Date(), new Date(t));
+        if (Number.isFinite(t) && t > 0 && t <= Date.now() + 86400000) await utimes(target, new Date(), new Date(t));
       }
       inputs.push(upload);
     }
