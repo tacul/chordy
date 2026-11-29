@@ -73,7 +73,7 @@ export function MergeDialog({ ids, onClose, onDone }) {
             <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
               {[
                 ['versions', 'Keep both as versions', 'Each keeps its own sheet. Both end up with the title, artist and tags you pick, so they show as versions of one song.'],
-                ['combine', 'Combine into one song', 'Keep one sheet and fill in its data from the other. The other song is deleted (a backup is taken first).'],
+                ['combine', 'Combine into one song', 'Keep one sheet and fill in its data from the other. The other song goes to the trash for 30 days (and a backup is taken first).'],
               ].map(([value, title, text]) => (
                 <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)}
                   className={cn('rounded-xl border p-3 text-left', mode === value ? 'border-brand bg-secondary' : 'border-border hover:bg-accent')}>

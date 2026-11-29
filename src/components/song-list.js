@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, Music2, Play, Search, Star, Wrench } from 'lucide-react';
+import { ArrowDownUp, Check, CheckSquare, CopyCheck, FolderUp, Trash2, Music2, Play, Search, Star, Wrench } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
 import { Button } from '@/components/ui/button';
 import {
@@ -97,7 +97,7 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs }) {
+export function SongList({ songs, trashCount = 0 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
@@ -214,6 +214,12 @@ export function SongList({ songs }) {
               <Link href="/songs/new">
                 <FolderUp className="size-4" />
                 Import files or a folder
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11 gap-2">
+              <Link href="/songs/trash">
+                <Trash2 className="size-4" />
+                Trash{trashCount ? ` (${trashCount})` : ''}
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>

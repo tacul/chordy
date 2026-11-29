@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { getDb, prepared, databasePath } from './db.js';
 import { tokenizeSheet } from './sheet/tokenize.js';
+import { trashSongs } from './trash.js';
 import { baseTitle, sameArtist } from './versions.js';
 
 // Fusion y deduplicacion. Una "version" en Chordy no es una tabla: son canciones con el
@@ -112,7 +113,7 @@ export function linkToBest(userId, keepId, ids) {
 
 const FIELDS = { title: 'title', artist: 'artist', songKey: 'song_key', capo: 'capo', bpm: 'bpm', mediaUrl: 'media_url', tutorialUrl: 'tutorial_url', country: 'country', language: 'language', year: 'year', createdAt: 'created_at' };
 
-function absorb(userId, keepId, otherIds, overrides = {}, tags = null) {
+function absorb(userId, keepId, otherIds, overrides = {}, tags = null, reason = 'merged') {
   const keep = load(userId, keepId);
   const others = otherIds.map((id) => load(userId, id)).filter(Boolean);
   const set = { ...overrides };
@@ -141,7 +142,7 @@ function absorb(userId, keepId, otherIds, overrides = {}, tags = null) {
     prepared('INSERT INTO song_views (user_id, song_id, viewed_at) VALUES (?, ?, ?) ON CONFLICT (user_id, song_id) DO UPDATE SET viewed_at = excluded.viewed_at').run(userId, keep.id, seen);
   }
   prepared('UPDATE songs SET updated_at = ? WHERE id = ?').run(Date.now(), keep.id);
-  for (const o of others) prepared('DELETE FROM songs WHERE id = ? AND user_id = ?').run(o.id, userId);
+  trashSongs(userId, others.map((o) => o.id), reason);
   prepared('DELETE FROM tags WHERE user_id = ? AND id NOT IN (SELECT tag_id FROM song_tags)').run(userId);
 }
 
@@ -155,8 +156,8 @@ export async function snapshot(reason) {
   for (const name of stale) rmSync(join(directory, name));
 }
 
-export function mergeInto(userId, keepId, otherIds, overrides, tags) {
-  return getDb().transaction(() => absorb(userId, Number(keepId), otherIds.map(Number), overrides, tags))();
+export function mergeInto(userId, keepId, otherIds, overrides, tags, reason = 'merged') {
+  return getDb().transaction(() => absorb(userId, Number(keepId), otherIds.map(Number), overrides, tags, reason))();
 }
 
 /** Dos canciones como versiones de una: las dos quedan con la misma identidad y las mismas etiquetas. */

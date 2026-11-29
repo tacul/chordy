@@ -1,4 +1,6 @@
 import { getDb, prepared } from './db.js';
+import { trashSongs } from './trash.js';
+import { recordHistory } from './history.js';
 
 const SONG_COLUMNS = `
   id, title, artist, body, source_text AS sourceText, source_format AS sourceFormat,
@@ -167,17 +169,15 @@ export function createSong(userId, fields, tags = []) {
 
 export function updateSong(userId, id, fields, tags = []) {
   getDb().transaction(() => {
+    recordHistory(userId, id, fields);
     prepared(WRITE.update).run({ userId, id: Number(id), updatedAt: Date.now(), ...DETAIL_DEFAULTS, ...fields });
     applyTags(userId, Number(id), tags);
   })();
 }
 
 export function deleteSong(userId, id) {
-  getDb().transaction(() => {
-    // song_tags goes with the song by cascade, which can orphan the tags themselves.
-    prepared(WRITE.remove).run(Number(id), userId);
-    pruneTags(userId);
-  })();
+  // Va a la papelera 30 dias (ver trash.js).
+  trashSongs(userId, [id], 'deleted');
 }
 
 /**
@@ -214,11 +214,5 @@ export function bulkUpdateSongs(userId, ids, changes) {
 }
 
 export function deleteSongs(userId, ids) {
-  const list = [...new Set(ids.map(Number))].filter(Number.isInteger);
-  return getDb().transaction(() => {
-    let n = 0;
-    for (const id of list) n += prepared(WRITE.remove).run(id, userId).changes;
-    pruneTags(userId);
-    return n;
-  })();
+  return trashSongs(userId, ids, 'deleted');
 }

@@ -8,6 +8,7 @@ import { Page } from '@/components/page';
 import { SiteFooter } from '@/components/site-footer';
 import { currentUserId } from '@/lib/session';
 import { listSongs } from '@/lib/songs';
+import { trashCount } from '@/lib/trash';
 
 // Per-user, or the public landing page for nobody: there is nothing to prerender either way.
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,7 @@ export default async function HomePage({ searchParams }) {
 
         <InstallHint />
 
-        <SongList songs={songs} />
+        <SongList songs={songs} trashCount={trashCount(userId)} />
       </Page>
       <SiteFooter />
     </div>

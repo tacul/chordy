@@ -53,6 +53,8 @@ export function getAuth() {
   instance ??= betterAuth({
     appName: siteConfig.name,
     baseURL: siteConfig.url,
+    // Otras direcciones desde las que se entra (por ejemplo la LAN por http, ademas del https de la tailnet).
+    trustedOrigins: (process.env.TRUSTED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
     secret: process.env.AUTH_SECRET,
     database: getDb(),
     // Usuario y contrasena: solo para cuentas que ya existen; la contrasena la define
@@ -116,6 +118,9 @@ export function getAuth() {
     ],
     advanced: {
       cookiePrefix: siteConfig.cookiePrefix,
+      // Con SITE_URL en https las cookies salen "Secure" y no viajan por la LAN en http; con
+      // INSECURE_COOKIES=true funcionan en las dos direcciones (todo el trafico es LAN o tailnet).
+      ...(process.env.INSECURE_COOKIES === 'true' ? { useSecureCookies: false } : {}),
       ipAddress: ipResolution,
     },
     logger: {

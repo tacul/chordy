@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Download, Ellipsis, Headphones, PencilLine, Printer, Trash2 } from 'lucide-react';
+import { Download, Ellipsis, Headphones, History, PencilLine, Printer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FavouriteButton } from '@/components/favourite-button';
 import {
@@ -66,6 +66,12 @@ export function SongActions({ songId, title, favourite, mediaUrl, className }) {
               Download as Markdown
             </a>
           </DropdownMenuItem>
+          <DropdownMenuItem asChild className="min-h-11">
+            <Link href={`/songs/${songId}/history`}>
+              <History className="size-4" />
+              History
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => window.print()}>
             <Printer className="size-4" />
             Print
@@ -82,7 +88,7 @@ export function SongActions({ songId, title, favourite, mediaUrl, className }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
-            <AlertDialogDescription>The sheet and its tags are removed for good. This cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription>The song goes to the trash for 30 days. You can restore it from Tools → Trash.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>

@@ -61,7 +61,7 @@ export async function applyDedupe(groups, mode = 'versions') {
     if (mode === 'delete') {
       const safe = others.filter((o) => relation(keep, o) === 'identical').map((o) => o.id);
       if (safe.length) {
-        mergeInto(userId, keep.id, safe);
+        mergeInto(userId, keep.id, safe, undefined, undefined, 'duplicate');
         removed += safe.length;
       }
     } else {

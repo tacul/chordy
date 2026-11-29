@@ -161,7 +161,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
         {confirmDelete ? (
           <div className="flex items-center gap-2">
             <Button type="button" variant="destructive" className="h-10 rounded-lg" disabled={pending} onClick={remove}>
-              {pending ? 'Deleting…' : `Delete ${songs} for good`}
+              {pending ? 'Deleting…' : `Move ${songs} to the trash`}
             </Button>
             <Button type="button" variant="ghost" className="h-10 rounded-lg" onClick={() => setConfirmDelete(false)}>Keep them</Button>
           </div>
