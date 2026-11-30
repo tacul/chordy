@@ -69,7 +69,7 @@ const WIDTH = { fav: "w-7", key: "w-12", capo: 'w-14', year: 'w-16', language: '
  * The library as a table: a line per song, any column to sort by with a click on its heading (a
  * second click turns it round). Which columns show is the reader's choice, kept in the browser.
  */
-export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false }) {
+export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false, last = null }) {
   // Embedded, the table sits inside a page's own column (a group in Explore) instead of breaking out of it.
   const top = embedded ? '' : 'sticky top-(--header-offset) z-20 transition-[top]';
   return (
@@ -111,7 +111,8 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = 
               <tr
                 key={song.id}
                 onClick={selecting ? () => onToggle(song.id) : undefined}
-                className={cn('relative border-b border-border last:border-b-0 hover:bg-accent', selecting && 'cursor-pointer', selected && 'bg-accent')}
+                data-last={String(song.id) === last || undefined}
+                className={cn('relative border-b border-border last:border-b-0 hover:bg-accent', selecting && 'cursor-pointer', (selected || String(song.id) === last) && 'bg-accent', String(song.id) === last && 'shadow-[inset_3px_0_0_0_var(--color-brand)]')}
               >
                 {selecting ? (
                   <td className="px-2">
@@ -135,7 +136,7 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = 
 }
 
 /** The densest list: one short line per song, so a screen holds three times as many. */
-export function CompactRows({ songs, selecting, picked, onToggle }) {
+export function CompactRows({ songs, selecting, picked, onToggle, last = null }) {
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {songs.map((song) => {
@@ -155,9 +156,9 @@ export function CompactRows({ songs, selecting, picked, onToggle }) {
             {song.favourite ? <Star className="size-3.5 shrink-0 fill-brand text-brand" aria-label="Favourite" /> : null}
           </>
         );
-        const cls = cn('flex h-9 w-full items-center gap-2 px-3 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent', selected && 'bg-accent');
+        const cls = cn('flex h-9 w-full items-center gap-2 px-3 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent', (selected || String(song.id) === last) && 'bg-accent');
         return (
-          <li key={song.id}>
+          <li key={song.id} data-last={String(song.id) === last || undefined} className={String(song.id) === last ? 'shadow-[inset_3px_0_0_0_var(--color-brand)]' : undefined}>
             {selecting ? (
               <button type="button" role="checkbox" aria-checked={selected} onClick={() => onToggle(song.id)} className={cls}>{inner}</button>
             ) : (

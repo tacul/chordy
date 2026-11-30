@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Library: the song you last opened is marked (rows, compact, table) and scrolled into view when you come back.
 - Sheets: `[/]` (or `[/Chorus]`, `[/Bridge]`…) ends the section above without starting another; ChordPro `{end_of_*}` imports as `[/]`.
 - Library table: the sticky header follows the hiding site header (no rows showing above it) and stays above the rows.
 - Search online: ranks songs named like the query first, up to 20 per site with "Show more".

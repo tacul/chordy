@@ -62,7 +62,7 @@ export function SongRows({ className, children }) {
  *
  * `current` marks the song already on screen, in the songs dialog.
  */
-export function SongRow({ song, meta, current = false, onClick, selecting = false, selected = false, onToggle }) {
+export function SongRow({ song, meta, current = false, last = false, onClick, selecting = false, selected = false, onToggle }) {
   const tags = song.tags ?? [];
   const tagged = tags.length > 0;
 
@@ -73,13 +73,14 @@ export function SongRow({ song, meta, current = false, onClick, selecting = fals
     : { href: `/songs/${song.id}`, onClick };
 
   return (
-    <li>
+    <li data-last={last || undefined}>
       <Wrapper
         {...wrapperProps}
         aria-current={current ? 'page' : undefined}
         className={cn(
           'flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:bg-accent @lg:px-4',
           (current || selected) && 'bg-accent',
+          last && 'relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-brand bg-accent',
         )}
       >
         {selecting ? (

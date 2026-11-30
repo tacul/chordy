@@ -53,6 +53,14 @@ const SORT_KEYS = Object.keys(SORTS);
 
 const FAVOURITES = Symbol('favourites');
 
+function readLast() {
+  try {
+    return sessionStorage.getItem('chordy.last');
+  } catch {
+    return null;
+  }
+}
+
 // The chip that was on, kept in memory rather than stored: back from a song, or the Songs link,
 // returns to the same tag, while a reload or a new visit starts from All.
 let remembered = null;
@@ -131,6 +139,15 @@ export function SongList({ songs, showContinue = false }) {
   const [tableSort, setTableSort] = useState(null);
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
   const hydrated = useHydrated();
+  // The song opened last in this tab, marked in the list and scrolled to when you come back.
+  const lastId = hydrated ? readLast() : null;
+  useEffect(() => {
+    if (!lastId) return;
+    const el = document.querySelector('[data-last]');
+    if (!el) return;
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 80 || bottom > window.innerHeight - 40) el.scrollIntoView({ block: 'center' });
+  }, [lastId]);
 
   const fuse = useMemo(() => new Fuse(songs, FUSE_OPTIONS), [songs]);
   const tagCounts = useMemo(() => {
@@ -374,13 +391,14 @@ export function SongList({ songs, showContinue = false }) {
             selecting={selecting}
             picked={picked}
             onToggle={toggleSong}
+            last={lastId}
           />
         ) : view === 'compact' ? (
-          <CompactRows songs={results} selecting={selecting} picked={picked} onToggle={toggleSong} />
+          <CompactRows songs={results} selecting={selecting} picked={picked} onToggle={toggleSong} last={lastId} />
         ) : (
         <SongRows>
           {results.map((song) => (
-            <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} selecting={selecting} selected={picked.has(song.id)} onToggle={toggleSong} />
+            <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} selecting={selecting} selected={picked.has(song.id)} onToggle={toggleSong} last={String(song.id) === lastId} />
           ))}
         </SongRows>
         )

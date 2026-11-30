@@ -249,6 +249,11 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     };
   }, [fitted, stage]);
 
+  // The library marks the song you were last in when you come back to it.
+  useEffect(() => {
+    try { sessionStorage.setItem('chordy.last', String(song.id)); } catch {}
+  }, [song.id]);
+
   // Backspace goes back to the library, unless a field, a dialog or a panel has the keyboard.
   useEffect(() => {
     const onKey = (event) => {
