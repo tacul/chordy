@@ -9,6 +9,7 @@ import { askNames, llmReady, llmUp, looksGlued, restoreTitle } from '@/lib/llm-n
 import { getSetting, llmSettings } from '@/lib/settings';
 import { lyricWindows, pickCandidate, searchByLyrics, LyricSearchError } from '@/lib/lyric-search';
 import { prepared } from '@/lib/db';
+import { canonicalArtist } from '@/lib/artist-canon';
 import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { getSong } from '@/lib/songs';
 import { applyRules, deleteRule, previewRule, saveRule, setRuleEnabled } from '@/lib/tag-rules';
@@ -116,6 +117,20 @@ export async function suggestNamesAction(id) {
   }
 }
 
+const foldName = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** The spelling this library already uses for an artist ("Guns N’ Roses" -> "Guns N' Roses"), else the canonical one. */
+function inLibraryStyle(userId, name) {
+  const counts = new Map();
+  for (const r of prepared("SELECT artist, COUNT(*) n FROM songs WHERE user_id = ? AND artist IS NOT NULL AND artist != 'Unknown' GROUP BY artist").all(userId)) {
+    const k = foldName(r.artist);
+    if (!counts.has(k) || counts.get(k).n < r.n) counts.set(k, { name: r.artist, n: r.n });
+  }
+  return counts.get(foldName(name))?.name ?? canonicalArtist(name);
+}
+
+const restyle = (userId, proposal) => (proposal ? { ...proposal, artist: inLibraryStyle(userId, proposal.artist), alternatives: proposal.alternatives.map((a) => inLibraryStyle(userId, a)) } : proposal);
+
 /** Genius: finds the song a couple of lyric lines belong to. A proposal only; cached per song. */
 export async function lookupLyricsAction(songId, force = false) {
   const userId = await requireUserId();
@@ -126,7 +141,7 @@ export async function lookupLyricsAction(songId, force = false) {
   if (!song) return { status: 'error', message: 'That song is gone.' };
   if (!force) {
     const cached = prepared('SELECT status, result FROM artist_checks_lyrics WHERE song_id = ? AND user_id = ?').get(song.id, userId);
-    if (cached) return { status: cached.status, proposal: cached.result ? JSON.parse(cached.result) : null, cached: true };
+    if (cached) return { status: cached.status, proposal: cached.result ? restyle(userId, JSON.parse(cached.result)) : null, cached: true };
   }
   const windows = lyricWindows(song.body);
   if (windows.length < 2) return { status: 'none', proposal: null, note: 'not enough lyric lines to search with' };
@@ -136,7 +151,7 @@ export async function lookupLyricsAction(songId, force = false) {
     const proposal = pickCandidate(song.title, perWindow);
     const status = proposal ? 'found' : 'none';
     prepared('INSERT OR REPLACE INTO artist_checks_lyrics (song_id, user_id, status, result) VALUES (?, ?, ?, ?)').run(song.id, userId, status, proposal ? JSON.stringify(proposal) : null);
-    return { status, proposal };
+    return { status, proposal: restyle(userId, proposal) };
   } catch (error) {
     return { status: 'error', message: error instanceof LyricSearchError ? error.message : `Genius failed (${error.message}).` };
   }
