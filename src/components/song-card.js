@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { BackLink } from '@/components/back-link';
 import { SongActions } from '@/components/song-actions';
 import { TagPills } from '@/components/tag-pills';
@@ -12,7 +13,20 @@ import { transposeName } from '@/lib/chords/parse';
  *
  * The controls are the sheet's own, so the card and the sheet never disagree.
  */
-export function SongCard({ song, transpose, tempo, transposeControl, metronomeControl, chordsControl, sizeControl }) {
+export function SongCard({
+  song,
+  transpose,
+  tempo,
+  transposeControl,
+  metronomeControl,
+  chordsControl,
+  sizeControl,
+  // Collapsed: one line with the title and the artist. `onToggle` shows the chevron that flips it.
+  compact = false,
+  onToggle = null,
+  // The fitted sheet keeps these in its own toolbar, so the card leaves them out.
+  slim = false,
+}) {
   const facts = [
     song.capo ? (
       <>
@@ -39,7 +53,25 @@ export function SongCard({ song, transpose, tempo, transposeControl, metronomeCo
       <BackLink href="/" label="Songs" className="no-print" />
 
       <div className="overflow-hidden rounded-xl border border-border bg-card print:border-0">
-        <div className="px-3 pt-6 pb-4 text-center sm:px-6 print:p-0 print:text-left">
+        {compact ? (
+          <div className="no-print flex items-center gap-2 px-3 py-2 sm:px-4">
+            <h1 className="min-w-0 truncate text-base font-bold tracking-tight">
+              {song.title}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{artistOf(song)}</span>
+            </h1>
+            {onToggle ? (
+              <button type="button" onClick={onToggle} aria-label="Show the full title card" title="Expand" className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+                <ChevronDown className="size-4" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={compact ? 'hidden print:block print:p-0 print:text-left' : 'relative px-3 pt-6 pb-4 text-center sm:px-6 print:p-0 print:text-left'}>
+          {onToggle ? (
+            <button type="button" onClick={onToggle} aria-label="Collapse the title card" title="Collapse" className="no-print absolute top-2 right-2 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+              <ChevronUp className="size-4" />
+            </button>
+          ) : null}
           {/* The title gets a line to itself; it is the one thing on the page that must never truncate. */}
           <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-balance">{song.title}</h1>
           <p className="mt-1 text-[15px] text-muted-foreground">{artistOf(song)}</p>
@@ -68,6 +100,7 @@ export function SongCard({ song, transpose, tempo, transposeControl, metronomeCo
 
           <TagPills tags={song.tags} className="mt-3 justify-center print:justify-start" />
 
+          {slim ? null : (
           <SongActions
             songId={song.id}
             title={song.title}
@@ -75,11 +108,12 @@ export function SongCard({ song, transpose, tempo, transposeControl, metronomeCo
             mediaUrl={song.mediaUrl}
             className="mt-4 flex-wrap justify-center"
           />
+          )}
         </div>
 
         {/* Hairlines between cells come from the gap showing the border colour behind them. One row
             where there is room, two by two on a phone. */}
-        <dl className="no-print grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
+        <dl hidden={slim} className="no-print grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
           {settings.map(({ label, control }) => (
             <div key={label} className="flex flex-col items-center justify-center gap-2 bg-secondary/40 px-3 py-3">
               <dt className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{label}</dt>

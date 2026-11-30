@@ -5,18 +5,21 @@ import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, Music2, Play, Search, Star } from 'lucide-react';
+import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2 } from 'lucide-react';
 import { BulkBar } from '@/components/bulk-bar';
 import { SELECT_EVENT } from '@/components/header-tools';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SongRow, SongRows, songMeta } from '@/components/song-row';
+import { CompactRows, SongTable } from '@/components/song-table';
+import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, nextSort, sortSongs } from '@/lib/table-sort';
 import { artistOf } from '@/lib/display';
 import { useHydrated, useStoredChoice } from '@/lib/hooks';
 import { tagColor, tagColorSelected } from '@/lib/tag-color';
@@ -103,6 +106,25 @@ function Continue({ song }) {
 export function SongList({ songs }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
+  // How the library is drawn: the roomy rows, one short line per song, or a table with columns.
+  const [view, setView] = useStoredChoice('chordy.list.view', 'rows', ['rows', 'compact', 'table']);
+  // Only the table uses these, and it is never part of the server render, so reading them at the
+  // first render on the client cannot disagree with the server's.
+  const [columns, setColumns] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('chordy.list.columns') ?? 'null');
+      return Array.isArray(saved) ? cleanColumns(saved) : DEFAULT_COLUMNS;
+    } catch {
+      return DEFAULT_COLUMNS;
+    }
+  });
+  const pickColumns = (next) => {
+    const clean = cleanColumns(next);
+    setColumns(clean);
+    try { localStorage.setItem('chordy.list.columns', JSON.stringify(clean)); } catch {}
+  };
+  // A column the reader clicked on; until then the Sort menu decides the order.
+  const [tableSort, setTableSort] = useState(null);
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
   const hydrated = useHydrated();
 
@@ -140,7 +162,7 @@ export function SongList({ songs }) {
     return () => { live = false; clearTimeout(timer); };
   }, [typed]);
 
-  // Seleccion y edicion masiva.
+  // Seleccion y edicion masiva (homelab).
   const params = useSearchParams();
   // Selection is switched on from the Tools menu in the header (an event), or by arriving with ?select=1.
   const [selecting, setSelecting] = useState(() => params.get('select') === '1');
@@ -165,10 +187,11 @@ export function SongList({ songs }) {
   const results = useMemo(() => {
     // A fuzzy search is already ranked by relevance, so sorting it again would throw the
     // ranking away; the chosen order applies to the unfiltered list.
-    const base = searching ? fuse.search(query).map((hit) => hit.item) : [...songs].sort(SORTS[sort].compare);
+    let base = searching ? fuse.search(query).map((hit) => hit.item) : [...songs].sort(SORTS[sort].compare);
+    if (tableSort && view === 'table') base = sortSongs(base, tableSort);
     if (shelf === FAVOURITES) return base.filter((song) => song.favourite);
     return shelf ? base.filter((song) => song.tags.includes(shelf)) : base;
-  }, [fuse, query, searching, songs, sort, shelf]);
+  }, [fuse, query, searching, songs, sort, shelf, tableSort, view]);
 
 
   if (songs.length === 0) {
@@ -193,7 +216,7 @@ export function SongList({ songs }) {
       {recent ? <Continue song={recent} /> : null}
 
       <div className="flex items-center gap-2">
-        <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
+        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -204,6 +227,49 @@ export function SongList({ songs }) {
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </label>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl" aria-label="View" title="View">
+              {view === 'table' ? <Table2 className="size-4" /> : view === 'compact' ? <Rows3 className="size-4" /> : <LayoutList className="size-4" />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56 rounded-xl">
+            <DropdownMenuLabel>View</DropdownMenuLabel>
+            {[['rows', 'Rows', LayoutList], ['compact', 'Compact', Rows3], ['table', 'Table', Table2]].map(([value, label, Icon]) => (
+              <DropdownMenuItem key={value} onSelect={() => setView(value)} className="min-h-11 gap-2">
+                <Check className={cn('size-4', view === value ? 'opacity-100' : 'opacity-0')} />
+                <Icon className="size-4 text-muted-foreground" />
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {view === 'table' ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl" aria-label="Columns" title="Columns">
+                <Columns3 className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 rounded-xl">
+              <DropdownMenuLabel>Columns</DropdownMenuLabel>
+              {COLUMN_KEYS.map((key) => (
+                <DropdownMenuCheckboxItem
+                  key={key}
+                  checked={columns.includes(key)}
+                  disabled={key === 'title'}
+                  onSelect={(event) => event.preventDefault()}
+                  onCheckedChange={(on) => pickColumns(on ? [...columns, key] : columns.filter((c) => c !== key))}
+                  className="min-h-10"
+                >
+                  {COLUMNS[key].label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -222,7 +288,7 @@ export function SongList({ songs }) {
           <DropdownMenuContent align="end" className="w-56 rounded-xl">
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
             {SORT_KEYS.map((value) => (
-              <DropdownMenuItem key={value} onSelect={() => setSort(value)} className="min-h-11 gap-2">
+              <DropdownMenuItem key={value} onSelect={() => { setSort(value); setTableSort(null); }} className="min-h-11 gap-2">
                 <Check className={cn('size-4', sort === value ? 'opacity-100' : 'opacity-0')} />
                 {SORTS[value].label}
               </DropdownMenuItem>
@@ -277,11 +343,26 @@ export function SongList({ songs }) {
           {searching ? `Nothing matches “${query}”.` : 'Nothing here yet.'}
         </p>
       ) : (
+        view === 'table' ? (
+          <SongTable
+            songs={results}
+            columns={columns}
+            sort={tableSort}
+            onSort={(column) => setTableSort((current) => nextSort(current, column))}
+            hydrated={hydrated}
+            selecting={selecting}
+            picked={picked}
+            onToggle={toggleSong}
+          />
+        ) : view === 'compact' ? (
+          <CompactRows songs={results} selecting={selecting} picked={picked} onToggle={toggleSong} />
+        ) : (
         <SongRows>
           {results.map((song) => (
             <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} selecting={selecting} selected={picked.has(song.id)} onToggle={toggleSong} />
           ))}
         </SongRows>
+        )
       )}
 
       {lyricHits.q === typed && typed.length >= 4 && lyricHits.hits.filter((h) => !results.some((r) => r.id === h.id)).length > 0 ? (

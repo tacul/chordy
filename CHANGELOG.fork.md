@@ -1,6 +1,8 @@
 # Fork changelog
 
 ## Unreleased
+- Fitted view: the title card collapses to one line (default there), Favourite/Edit/more live in its toolbar.
+- Library views: Rows, Compact and Table; table columns are chosen from a menu and sorted by clicking their headings.
 - Sheet: choruses (Chorus/Estribillo/Coro/Refrán…) sit in a tinted block with an accent edge; the fitted view toolbar has a Songs button.
 - Chord lines: `A#Dim`, `CMAJ7` (capitals in dim/aug/maj/min/sus/add/alt) and stray commas no longer turn a whole chord line into lyrics.
 - Check names: proposed corrections of titles and artists from the lyric search.

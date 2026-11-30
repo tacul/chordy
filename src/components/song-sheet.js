@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Columns3, ExternalLink, Guitar, ListMusic } from 'lucide-react';
+import { SongActions } from '@/components/song-actions';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
 import { SongsDrawer } from '@/components/songs-drawer';
@@ -88,6 +89,11 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   // Como se vio la ultima vez (en este navegador): hoja normal o ajustada a la pantalla.
   const [layout, setLayout] = useStoredChoice('chordy.sheet.layout', 'normal', ['normal', 'fit']);
   const fitted = layout === 'fit';
+  // The title card, collapsed or not, is remembered for each way of reading the sheet.
+  const [cardFit, setCardFit] = useStoredChoice('chordy.card.fit', 'compact', ['compact', 'full']);
+  const [cardNormal, setCardNormal] = useStoredChoice('chordy.card.normal', 'full', ['compact', 'full']);
+  const cardCompact = (fitted ? cardFit : cardNormal) === 'compact';
+  const toggleCard = () => (fitted ? setCardFit : setCardNormal)(cardCompact ? 'full' : 'compact');
   const sheetTop = useRef(null);
   const bar = useRef(null);
   const [barHeight, setBarHeight] = useState(64);
@@ -218,6 +224,9 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 metronomeControl={metronomeControl}
                 chordsControl={chordsControl}
                 sizeControl={sizeControl}
+                compact={cardCompact}
+                onToggle={toggleCard}
+                slim={fitted}
               />
             </div>
 
@@ -273,6 +282,12 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 // Las mismas herramientas de la tarjeta, a mano arriba de la hoja.
                 toolbar={[
                   { label: '', control: songsControl },
+                  {
+                    label: ' ',
+                    control: (
+                      <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} className="[&_a]:h-8 [&_button]:h-8 [&_button[data-slot=button]]:text-xs" />
+                    ),
+                  },
                   { label: song.songKey ? 'Key' : 'Transpose', control: transposeControl },
                   { label: 'Metronome', control: metronomeControl },
                   { label: 'Chords', control: chordsControl },

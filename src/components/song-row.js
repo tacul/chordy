@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 const DAY = 24 * 60 * 60 * 1000;
 
 /** "today", "yesterday", "3 days ago", then a date: when a song was last opened or added. */
-function when(timestamp) {
+export function when(timestamp) {
   const startOfToday = new Date().setHours(0, 0, 0, 0);
   const days = Math.ceil((startOfToday - timestamp) / DAY);
   if (days <= 0) return 'today';
@@ -66,7 +66,7 @@ export function SongRow({ song, meta, current = false, onClick, selecting = fals
   const tags = song.tags ?? [];
   const tagged = tags.length > 0;
 
-  // Modo seleccion: la fila alterna la casilla en vez de abrir la cancion.
+  // Modo seleccion (homelab): la fila alterna la casilla en vez de abrir la cancion.
   const Wrapper = selecting ? 'button' : Link;
   const wrapperProps = selecting
     ? { type: 'button', onClick: () => onToggle(song.id), role: 'checkbox', 'aria-checked': selected }

@@ -1,0 +1,165 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowDown, ArrowUp, Check, Star } from 'lucide-react';
+import { TagPill } from '@/components/tag-pills';
+import { when } from '@/components/song-row';
+import { COLUMNS } from '@/lib/table-sort';
+import { artistOf } from '@/lib/display';
+import { cn } from '@/lib/utils';
+
+// Below a tablet's width only the essentials stay; the rest of the columns return with room.
+const ESSENTIAL = new Set(['fav', 'key', 'title', 'artist']);
+const hideNarrow = (column) => (ESSENTIAL.has(column) ? '' : 'max-md:hidden');
+
+const shortDate = (timestamp) =>
+  new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+
+function Cell({ column, song, hydrated }) {
+  switch (column) {
+    case 'fav':
+      return song.favourite ? <Star className="size-3.5 fill-brand text-brand" aria-label="Favourite" /> : null;
+    case 'key':
+      return <span className="font-mono font-semibold text-chord">{song.songKey || ''}</span>;
+    case 'title':
+      return (
+        <Link
+          href={`/songs/${song.id}`}
+          // The link covers the whole row, so any part of it opens the song.
+          className="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
+        >
+          {song.title}
+        </Link>
+      );
+    case 'artist':
+      return <span className="block truncate text-muted-foreground">{artistOf(song)}</span>;
+    case 'tags':
+      return song.tags?.length ? (
+        <span className="flex items-center gap-1 overflow-hidden">
+          {song.tags.slice(0, 2).map((name) => (
+            <TagPill key={name} name={name} className="inline-block max-w-24 truncate leading-5" />
+          ))}
+          {song.tags.length > 2 ? <span className="text-xs text-muted-foreground">+{song.tags.length - 2}</span> : null}
+        </span>
+      ) : null;
+    case 'capo':
+      return song.capo ? <span className="tabular-nums">{song.capo}</span> : null;
+    case 'year':
+      return song.year ? <span className="tabular-nums">{song.year}</span> : null;
+    case 'language':
+      return <span className="uppercase">{song.language || ''}</span>;
+    case 'country':
+      return <span className="uppercase">{song.country || ''}</span>;
+    case 'added':
+      return hydrated && song.createdAt ? <span className="whitespace-nowrap text-muted-foreground">{shortDate(song.createdAt)}</span> : null;
+    case 'opened':
+      return hydrated && song.viewedAt ? <span className="whitespace-nowrap text-muted-foreground">{when(song.viewedAt)}</span> : null;
+    default:
+      return null;
+  }
+}
+
+const WIDTH = { fav: "w-7", key: "w-12", capo: 'w-14', year: 'w-16', language: 'w-16', country: 'w-20', added: 'w-28', opened: 'w-32', tags: 'w-52', title: "md:w-[38%]", artist: "w-[34%] md:w-[26%]" };
+
+/**
+ * The library as a table: a line per song, any column to sort by with a click on its heading (a
+ * second click turns it round). Which columns show is the reader's choice, kept in the browser.
+ */
+export function SongTable({ songs, columns, sort, onSort, hydrated, selecting, picked, onToggle }) {
+  return (
+    <div className="relative left-1/2 w-[min(100vw-2rem,76rem)] -translate-x-1/2 rounded-xl border border-border bg-card">
+      <table className="w-full table-fixed border-collapse text-sm">
+        <thead>
+          <tr className="text-left text-xs text-muted-foreground">
+            {selecting ? <th className="sticky top-14 z-10 w-9 rounded-tl-xl border-b border-border bg-card" /> : null}
+            {columns.map((column) => {
+              const active = sort?.column === column;
+              return (
+                <th
+                  key={column}
+                  scope="col"
+                  aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  className={cn('sticky top-14 z-10 border-b border-border bg-card p-0 font-medium', WIDTH[column], hideNarrow(column))}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSort(column)}
+                    title={`Sort by ${COLUMNS[column].label}`}
+                    className={cn(
+                      'flex h-9 w-full items-center gap-1 px-2 text-left whitespace-nowrap hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none',
+                      active && 'text-foreground',
+                    )}
+                  >
+                    <span className="truncate">{COLUMNS[column].short}</span>
+                    {active ? (sort.dir === 'asc' ? <ArrowUp className="size-3 shrink-0" /> : <ArrowDown className="size-3 shrink-0" />) : null}
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {songs.map((song) => {
+            const selected = picked.has(song.id);
+            return (
+              <tr
+                key={song.id}
+                onClick={selecting ? () => onToggle(song.id) : undefined}
+                className={cn('relative border-b border-border last:border-b-0 hover:bg-accent', selecting && 'cursor-pointer', selected && 'bg-accent')}
+              >
+                {selecting ? (
+                  <td className="px-2">
+                    <span className={cn('grid size-5 place-items-center rounded border', selected ? 'border-foreground bg-foreground text-background' : 'border-input')} role="checkbox" aria-checked={selected}>
+                      {selected ? <Check className="size-3.5" /> : null}
+                    </span>
+                  </td>
+                ) : null}
+                {columns.map((column) => (
+                  <td key={column} className={cn('h-8 overflow-hidden px-2 py-1 align-middle', hideNarrow(column))}>
+                    {selecting && column === 'title' ? <span className="block truncate font-medium">{song.title}</span> : <Cell column={column} song={song} hydrated={hydrated} />}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The densest list: one short line per song, so a screen holds three times as many. */
+export function CompactRows({ songs, selecting, picked, onToggle }) {
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      {songs.map((song) => {
+        const selected = picked.has(song.id);
+        const inner = (
+          <>
+            {selecting ? (
+              <span className={cn('grid size-5 shrink-0 place-items-center rounded border', selected ? 'border-foreground bg-foreground text-background' : 'border-input')} aria-hidden>
+                {selected ? <Check className="size-3.5" /> : null}
+              </span>
+            ) : null}
+            <span className="w-9 shrink-0 font-mono text-[13px] font-semibold text-chord">{song.songKey || ''}</span>
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-medium">{song.title}</span>
+              <span className="text-muted-foreground"> · {artistOf(song)}</span>
+            </span>
+            {song.favourite ? <Star className="size-3.5 shrink-0 fill-brand text-brand" aria-label="Favourite" /> : null}
+          </>
+        );
+        const cls = cn('flex h-9 w-full items-center gap-2 px-3 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent', selected && 'bg-accent');
+        return (
+          <li key={song.id}>
+            {selecting ? (
+              <button type="button" role="checkbox" aria-checked={selected} onClick={() => onToggle(song.id)} className={cls}>{inner}</button>
+            ) : (
+              <Link href={`/songs/${song.id}`} className={cls}>{inner}</Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
