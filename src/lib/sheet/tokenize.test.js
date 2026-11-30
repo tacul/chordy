@@ -128,3 +128,9 @@ test('arrows between chords are structural marks', () => {
   const [line] = tokenizeSheet('C -> D x3');
   assert.deepEqual(line.tokens.filter((t) => t.chord).map((t) => t.text), ['C', 'D']);
 });
+
+test('a chord line with Dim and a stray comma is still a chord line', () => {
+  const [line] = tokenizeSheet('C#m - B - A#Dim - A , Ab');
+  assert.equal(line.type, 'chords');
+  assert.equal(line.tokens.filter((t) => t.chord).length, 5);
+});

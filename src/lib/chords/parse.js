@@ -25,10 +25,19 @@ const SUFFIXES = new Set([
 
 const ROOT = /^([A-G][#b]?)(.*)$/;
 
+// People type "A#Dim", "CMAJ7" or "Esus4" with stray capitals. The long words are unambiguous, so
+// they are folded to lower case before the lookup; the one-letter ones (m, M) keep their meaning.
+const WORDS = /(dim|aug|maj|min|sus|add|alt)/gi;
+
+export function foldSuffix(rest) {
+  return rest.replace(WORDS, (word) => word.toLowerCase());
+}
+
 export function parseChord(token) {
   const match = ROOT.exec(token);
   if (!match) return null;
-  const [, root, rest] = match;
+  const [, root, written] = match;
+  const rest = SUFFIXES.has(written) ? written : foldSuffix(written);
 
   // Try the whole remainder as a suffix before splitting on '/', because some
   // suffixes contain a slash themselves (C6/9) and would otherwise be read as a

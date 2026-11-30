@@ -6,7 +6,7 @@ const SECTION_BRACKET = /^\s*\[([^\]]+)\]\s*$/;
 const SECTION_COLON = /^\s*([A-Z][A-Za-z0-9 .'#-]{0,28}):\s*$/;
 
 // Written on a chord line but not themselves chords.
-const STRUCTURAL = /^(\|{1,2}|:\||\|:|%|\/|x\d*|\d+x?|N\.?C\.?|\(.*\)|\[.*\]|-+|-*>|=>|→|⇒)$/i;
+const STRUCTURAL = /^(\|{1,2}|:\||\|:|%|\/|x\d*|\d+x?|N\.?C\.?|\(.*\)|\[.*\]|-+|-*>|=>|→|⇒|[,;])$/i;
 const REPEAT = /^(x\d*|\d+x?)$/i;
 
 // A dash run is required, because a chord line like "D | G | A | D" also opens with a

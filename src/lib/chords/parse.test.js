@@ -57,3 +57,16 @@ test('never spells a transposed chord as B#, Fb or Cb', () => {
 test('leaves unparseable tokens untouched when transposing', () => {
   assert.equal(transposeName('Chorus', 2), 'Chorus');
 });
+
+test('accepts stray capitals in long suffix words', () => {
+  assert.deepEqual(parseChord('A#Dim'), { root: 'A#', suffix: 'dim', bass: null });
+  assert.deepEqual(parseChord('CMAJ7'), { root: 'C', suffix: 'maj7', bass: null });
+  assert.equal(isChord('Esus4'), true);
+  assert.equal(isChord('Dim'), false);
+  assert.equal(isChord('Add'), false);
+});
+
+test('keeps M and m meaning different', () => {
+  assert.equal(parseChord('CM7').suffix, 'M7');
+  assert.equal(parseChord('Cm7').suffix, 'm7');
+});
