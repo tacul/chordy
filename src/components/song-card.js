@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { BackLink } from '@/components/back-link';
 import { SongActions } from '@/components/song-actions';
 import { TagPills } from '@/components/tag-pills';
-import { artistOf } from '@/lib/display';
+import { ArtistLink } from '@/components/artist-link';
 import { transposeName } from '@/lib/chords/parse';
 
 /**
@@ -19,7 +19,6 @@ export function SongCard({
   tempo,
   transposeControl,
   metronomeControl,
-  chordsControl,
   sizeControl,
   // Collapsed: one line with the title and the artist. `onToggle` shows the chevron that flips it.
   compact = false,
@@ -44,7 +43,6 @@ export function SongCard({
   const settings = [
     { label: song.songKey ? 'Key' : 'Transpose', control: transposeControl },
     { label: 'Metronome', control: metronomeControl },
-    { label: 'Chords', control: chordsControl },
     { label: 'Text size', control: sizeControl },
   ];
 
@@ -57,7 +55,7 @@ export function SongCard({
           <div className="no-print flex items-center gap-2 px-3 py-2 sm:px-4">
             <h1 className="min-w-0 truncate text-base font-bold tracking-tight">
               {song.title}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">{artistOf(song)}</span>
+              <span className="ml-2 text-sm font-normal text-muted-foreground"><ArtistLink artist={song.artist} /></span>
             </h1>
             {onToggle ? (
               <button type="button" onClick={onToggle} aria-label="Show the full title card" title="Expand" className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -74,7 +72,9 @@ export function SongCard({
           ) : null}
           {/* The title gets a line to itself; it is the one thing on the page that must never truncate. */}
           <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight text-balance">{song.title}</h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">{artistOf(song)}</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            <ArtistLink artist={song.artist} />
+          </p>
 
           {facts.length > 0 || song.songKey ? (
             // Spaced as items rather than run together as a sentence, each fact with room around it.

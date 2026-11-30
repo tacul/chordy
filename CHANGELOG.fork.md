@@ -1,6 +1,10 @@
 # Fork changelog
 
 ## Unreleased
+- Song bar: the capo shows beside the key; the unused show/hide chords control is gone.
+- Artist names (library rows, table, song bar and card) open the library filtered to that artist (`/?artist=`).
+- Explore lists each group as a sortable table.
+- Search online: when a search finds nothing (or on demand), Cifra Club, Ultimate Guitar and La Cuerda are asked, and a result can be added to the library at once through the importer (cleaned like any import).
 - Song bar: controls centred, the ⋯ menu at the end, a back button and Backspace to return to the library; smaller tag chips on the library.
 - Song page: a single top bar in the header (Songs, Normal/Fit, Favourite, Edit, key, metronome, chords, text size, and Chords/Versions/Tutorial rows that open under it). Fit is the default view.
 - Settings: "Show Continue playing" (off by default); the library table has a Recently added column.

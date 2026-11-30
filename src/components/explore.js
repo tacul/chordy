@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { BackLink, PageBar } from '@/components/back-link';
 import { Page } from '@/components/page';
+import { SongTable } from '@/components/song-table';
+import { nextSort, sortSongs } from '@/lib/table-sort';
 import { cn } from '@/lib/utils';
 import { useStoredChoice } from '@/lib/hooks';
 
@@ -66,6 +67,8 @@ export function Explore({ songs }) {
   };
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(() => new Set());
+  // A click on a column heading orders the songs inside every group by it, until the sort menu is used again.
+  const [tableSort, setTableSort] = useState(null);
 
   const sorts = view === 'year' ? YEAR_SORTS : GROUP_SORTS;
   const [groupSort, setGroupSort] = bySort[view];
@@ -85,11 +88,14 @@ export function Explore({ songs }) {
         .map((g) => (fold(g.name).includes(q) ? { ...g, all: true } : { ...g, items: g.items.filter((s) => fold(s.title).includes(q) || fold(s.artist).includes(q)) }))
         .filter((g) => g.items.length);
     }
-    for (const g of list) g.items = [...g.items].sort(SONG_SORTS[songSort]?.fn ?? SONG_SORTS.title.fn);
+    for (const g of list) g.items = tableSort ? sortSongs(g.items, tableSort) : [...g.items].sort(SONG_SORTS[songSort]?.fn ?? SONG_SORTS.title.fn);
     // "Sin dato" siempre al final.
     list.sort((a, b) => (a.name === NONE) - (b.name === NONE) || sorts[groupSort].fn(a, b));
     return list;
-  }, [songs, view, q, groupSort, songSort, sorts]);
+  }, [songs, view, q, groupSort, songSort, sorts, tableSort]);
+
+  // The group's own key is already its heading, so its column is left out.
+  const columns = ['fav', 'key', 'title', 'artist', 'year', 'language', 'country', 'added'].filter((c) => c !== view || c === 'year');
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const isOpen = (name) => (q ? !open.has(name) : open.has(name)); // buscando, todo abierto salvo lo que cierres
@@ -160,7 +166,7 @@ export function Explore({ songs }) {
         </label>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           Canciones
-          <select value={songSort} onChange={(e) => setSongSort(e.target.value)} className={selectClass}>
+          <select value={songSort} onChange={(e) => { setSongSort(e.target.value); setTableSort(null); }} className={selectClass}>
             {Object.entries(SONG_SORTS).map(([id, s]) => (
               <option key={id} value={id}>{s.label}</option>
             ))}
@@ -184,18 +190,16 @@ export function Explore({ songs }) {
                 <span className="text-sm text-muted-foreground tabular-nums">{g.items.length}</span>
               </button>
               {isOpen(g.name) ? (
-                <ul className="pb-2">
-                  {g.items.map((s) => (
-                    <li key={s.id}>
-                      <Link href={`/songs/${s.id}`} className="flex items-baseline gap-2 rounded-lg px-9 py-1.5 hover:bg-accent">
-                        <span className="flex-1">{s.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {[view !== 'artist' && s.artist !== 'Unknown' ? s.artist : null, view === 'year' || songSort === 'year' ? s.year : null, s.songKey].filter(Boolean).join(' · ')}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <div className="px-2 pb-2">
+                  <SongTable
+                    embedded
+                    songs={g.items}
+                    columns={columns}
+                    sort={tableSort}
+                    onSort={(column) => setTableSort((current) => nextSort(current, column))}
+                    hydrated
+                  />
+                </div>
               ) : null}
             </li>
           ))}

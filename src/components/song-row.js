@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Check, ChevronRight, Music2, Star } from 'lucide-react';
 import { TagPill } from '@/components/tag-pills';
-import { artistOf } from '@/lib/display';
+import { ArtistLink } from '@/components/artist-link';
 import { cn } from '@/lib/utils';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -109,7 +109,9 @@ export function SongRow({ song, meta, current = false, onClick, selecting = fals
 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-semibold">{song.title}</span>
-          <span className="mt-0.5 block truncate text-sm text-muted-foreground">{artistOf(song)}</span>
+          <span className="mt-0.5 block truncate text-sm text-muted-foreground">
+            <ArtistLink artist={song.artist} nested disabled={selecting} />
+          </span>
           {meta ? <span className="mt-0.5 block text-xs text-muted-foreground italic @lg:hidden">{meta}</span> : null}
           {tagged ? <RowTags tags={tags} limit={3} className="mt-1.5 flex flex-wrap @lg:hidden" /> : null}
         </span>

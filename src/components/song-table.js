@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Check, Star } from 'lucide-react';
 import { TagPill } from '@/components/tag-pills';
 import { when } from '@/components/song-row';
 import { COLUMNS } from '@/lib/table-sort';
-import { artistOf } from '@/lib/display';
+import { ArtistLink } from '@/components/artist-link';
 import { cn } from '@/lib/utils';
 
 // Below a tablet's width only the essentials stay; the rest of the columns return with room.
@@ -15,7 +15,7 @@ const hideNarrow = (column) => (ESSENTIAL.has(column) ? '' : 'max-md:hidden');
 const shortDate = (timestamp) =>
   new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
 
-function Cell({ column, song, hydrated }) {
+function Cell({ column, song, hydrated, selecting }) {
   switch (column) {
     case 'fav':
       return song.favourite ? <Star className="size-3.5 fill-brand text-brand" aria-label="Favourite" /> : null;
@@ -32,7 +32,11 @@ function Cell({ column, song, hydrated }) {
         </Link>
       );
     case 'artist':
-      return <span className="block truncate text-muted-foreground">{artistOf(song)}</span>;
+      return (
+        <span className="block truncate text-muted-foreground">
+          <ArtistLink artist={song.artist} nested disabled={selecting} />
+        </span>
+      );
     case 'tags':
       return song.tags?.length ? (
         <span className="flex items-center gap-1 overflow-hidden">
@@ -65,13 +69,15 @@ const WIDTH = { fav: "w-7", key: "w-12", capo: 'w-14', year: 'w-16', language: '
  * The library as a table: a line per song, any column to sort by with a click on its heading (a
  * second click turns it round). Which columns show is the reader's choice, kept in the browser.
  */
-export function SongTable({ songs, columns, sort, onSort, hydrated, selecting, picked, onToggle }) {
+export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false }) {
+  // Embedded, the table sits inside a page's own column (a group in Explore) instead of breaking out of it.
+  const top = embedded ? '' : 'sticky top-14 z-10';
   return (
-    <div className="relative left-1/2 w-[min(100vw-2rem,76rem)] -translate-x-1/2 rounded-xl border border-border bg-card">
+    <div className={cn('rounded-xl border border-border bg-card', embedded ? 'overflow-hidden' : 'relative left-1/2 w-[min(100vw-2rem,76rem)] -translate-x-1/2')}>
       <table className="w-full table-fixed border-collapse text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
-            {selecting ? <th className="sticky top-14 z-10 w-9 rounded-tl-xl border-b border-border bg-card" /> : null}
+            {selecting ? <th className={cn(top, 'w-9 rounded-tl-xl border-b border-border bg-card')} /> : null}
             {columns.map((column) => {
               const active = sort?.column === column;
               return (
@@ -79,7 +85,7 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting, p
                   key={column}
                   scope="col"
                   aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  className={cn('sticky top-14 z-10 border-b border-border bg-card p-0 font-medium', WIDTH[column], hideNarrow(column))}
+                  className={cn(top, 'border-b border-border bg-card p-0 font-medium', WIDTH[column], hideNarrow(column))}
                 >
                   <button
                     type="button"
@@ -116,7 +122,7 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting, p
                 ) : null}
                 {columns.map((column) => (
                   <td key={column} className={cn('h-8 overflow-hidden px-2 py-1 align-middle', hideNarrow(column))}>
-                    {selecting && column === 'title' ? <span className="block truncate font-medium">{song.title}</span> : <Cell column={column} song={song} hydrated={hydrated} />}
+                    {selecting && column === 'title' ? <span className="block truncate font-medium">{song.title}</span> : <Cell column={column} song={song} hydrated={hydrated} selecting={selecting} />}
                   </td>
                 ))}
               </tr>
@@ -144,7 +150,7 @@ export function CompactRows({ songs, selecting, picked, onToggle }) {
             <span className="w-9 shrink-0 font-mono text-[13px] font-semibold text-chord">{song.songKey || ''}</span>
             <span className="min-w-0 flex-1 truncate">
               <span className="font-medium">{song.title}</span>
-              <span className="text-muted-foreground"> · {artistOf(song)}</span>
+              <span className="text-muted-foreground"> · <ArtistLink artist={song.artist} nested disabled={selecting} /></span>
             </span>
             {song.favourite ? <Star className="size-3.5 shrink-0 fill-brand text-brand" aria-label="Favourite" /> : null}
           </>

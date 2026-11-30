@@ -5,7 +5,8 @@ import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2 } from 'lucide-react';
+import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, X } from 'lucide-react';
+import { OnlineSearch } from '@/components/online-search';
 import { BulkBar } from '@/components/bulk-bar';
 import { SELECT_EVENT } from '@/components/header-tools';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,9 @@ const FUSE_OPTIONS = {
   threshold: 0.4,
   ignoreLocation: true,
 };
+
+// Accents and case do not matter when matching an artist's name.
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
 
@@ -164,6 +168,8 @@ export function SongList({ songs, showContinue = false }) {
 
   // Seleccion y edicion masiva (homelab).
   const params = useSearchParams();
+  // `?artist=` narrows the library to one artist's songs: what a click on a name leads to.
+  const artist = params.get('artist')?.trim() || null;
   // Selection is switched on from the Tools menu in the header (an event), or by arriving with ?select=1.
   const [selecting, setSelecting] = useState(() => params.get('select') === '1');
   useEffect(() => {
@@ -189,9 +195,10 @@ export function SongList({ songs, showContinue = false }) {
     // ranking away; the chosen order applies to the unfiltered list.
     let base = searching ? fuse.search(query).map((hit) => hit.item) : [...songs].sort(SORTS[sort].compare);
     if (tableSort && view === 'table') base = sortSongs(base, tableSort);
+    if (artist) base = base.filter((song) => fold(artistOf(song)) === fold(artist));
     if (shelf === FAVOURITES) return base.filter((song) => song.favourite);
     return shelf ? base.filter((song) => song.tags.includes(shelf)) : base;
-  }, [fuse, query, searching, songs, sort, shelf, tableSort, view]);
+  }, [fuse, query, searching, songs, sort, shelf, tableSort, view, artist]);
 
 
   if (songs.length === 0) {
@@ -297,6 +304,22 @@ export function SongList({ songs, showContinue = false }) {
         </DropdownMenu>
       </div>
 
+      {artist ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-8 max-w-full items-center gap-2 rounded-full bg-secondary px-3 text-sm">
+            <span className="text-muted-foreground">Artist</span>
+            <b className="truncate font-semibold">{artist}</b>
+            <span className="tabular-nums text-muted-foreground">{results.length}</span>
+          </span>
+          <Button asChild variant="ghost" size="sm" className="h-8 rounded-full">
+            <Link href="/" replace>
+              <X className="size-4" />
+              Show all songs
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+
       {tagCounts.length > 0 || favourites > 0 ? (
         // Every chip in view, wrapping onto as many rows as it takes, at every width.
         <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 py-0.5">
@@ -380,6 +403,9 @@ export function SongList({ songs, showContinue = false }) {
           </ul>
         </section>
       ) : null}
+
+      {/* Nothing here matches: ask the chord sites. With something found, it stays one click away. */}
+      {searching && !selecting ? <OnlineSearch query={query} auto={results.length === 0 && !artist} /> : null}
 
       {selecting ? (
         <>

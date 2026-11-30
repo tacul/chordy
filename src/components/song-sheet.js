@@ -19,7 +19,8 @@ import { CapoHint } from '@/components/capo-hint';
 import { suggestCapo } from '@/lib/capo';
 import { saveItemCapo, saveItemTranspose } from '@/app/setlists/actions';
 import { FitColumns } from '@/components/fit-sheet';
-import { ChordGrid, ChordVisibility, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
+import { ChordGrid, MetronomeSettings, TextSize, Transpose } from '@/components/song-tools';
+import { ArtistLink } from '@/components/artist-link';
 import { VideoTutorial } from '@/components/video-tutorial';
 import { CollapsibleCard } from '@/components/collapsible-card';
 import { siteConfig } from '@/components/config';
@@ -83,7 +84,6 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const [capoApplied, setCapoApplied] = useState(null);
   const [capoDismissed, setCapoDismissed] = useState(false);
   const [capoHint, setCapoHint] = useStoredChoice('chordy.capo.hint', 'on', ['on', 'off']);
-  const [view, setView] = useState('all');
   const [fontSize, setFontSize] = useState(null);
   const [tempo, setTempo] = useState(song.bpm ?? DEFAULT_BPM);
   const [pattern, setPattern] = useState(() => parsePattern(song.metronome) ?? { ...PRESETS[DEFAULT_PRESET] });
@@ -198,7 +198,12 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     />
   );
   const metronomeControl = <MetronomeSettings label={patternLabel(pattern)} tempo={tempo} onOpen={() => setPanel('metronome')} />;
-  const chordsControl = <ChordVisibility view={view} onView={setView} />;
+  // The capo, where the song has one, sits beside the key: it is part of how the song is played.
+  const capoControl = song.capo ? (
+    <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-background px-2.5 text-xs text-muted-foreground shadow-xs" title={`Capo on fret ${song.capo}`}>
+      Capo <b className="font-semibold text-foreground tabular-nums">{song.capo}</b>
+    </span>
+  ) : null;
   const songsControl = (
     <button
       type="button"
@@ -308,7 +313,9 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     <div className="bar-dense no-print flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1 [scrollbar-width:none]">
       <div className="hidden max-w-44 min-w-0 shrink-0 leading-tight min-[1500px]:block min-[1700px]:max-w-60">
         <div className="truncate text-sm font-semibold" title={song.title}>{song.title}</div>
-        <div className="truncate text-xs text-muted-foreground">{artistOf(song)}</div>
+        <div className="truncate text-xs text-muted-foreground">
+          <ArtistLink artist={song.artist} />
+        </div>
       </div>
       {/* The controls sit in the middle of the bar; with too little room the margins give way and it scrolls. */}
       <div className="mx-auto flex shrink-0 items-center gap-2.5">
@@ -325,7 +332,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} part="main" labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
         {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
         {labelled('Metronome', metronomeControl)}
-        {labelled('Chords', chordsControl)}
+        {capoControl}
         {labelled('Text size', sizeControl)}
         {stage
           ? null
@@ -355,7 +362,6 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                     tempo={tempo}
                     transposeControl={transposeControl}
                     metronomeControl={metronomeControl}
-                    chordsControl={chordsControl}
                     sizeControl={sizeControl}
                     compact={cardCompact}
                     onToggle={toggleCard}
@@ -402,7 +408,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
               <FitColumns
                 body={song.body}
                 transpose={transpose}
-                showChords={view === 'all'}
+                showChords
                 onChord={openChord}
                 // What is left of the screen under the bar and the rows, minus the play bar.
                 height={`calc(100dvh - ${fitTop}px - ${barHeight}px - 0.5rem)`}
@@ -414,7 +420,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
               <SheetView
                 body={song.body}
                 transpose={transpose}
-                showChords={view === 'all'}
+                showChords
                 showLyrics
                 fontSize={fontSize}
                 onChord={openChord}
