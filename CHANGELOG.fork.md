@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Library table: the sticky header follows the hiding site header (no rows showing above it) and stays above the rows.
 - Search online: ranks songs named like the query first, up to 20 per site with "Show more".
 - A visible Select button in the library toolbar (multi-select in any view).
 - Artist page (`/?artist=`): own heading and back arrow, no tag chips; the chosen tag filter is kept for the way back.

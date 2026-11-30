@@ -71,7 +71,7 @@ const WIDTH = { fav: "w-7", key: "w-12", capo: 'w-14', year: 'w-16', language: '
  */
 export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false }) {
   // Embedded, the table sits inside a page's own column (a group in Explore) instead of breaking out of it.
-  const top = embedded ? '' : 'sticky top-14 z-10';
+  const top = embedded ? '' : 'sticky top-(--header-offset) z-20 transition-[top]';
   return (
     <div className={cn('rounded-xl border border-border bg-card', embedded ? 'overflow-hidden' : 'relative left-1/2 w-[min(100vw-2rem,76rem)] -translate-x-1/2')}>
       <table className="w-full table-fixed border-collapse text-sm">
