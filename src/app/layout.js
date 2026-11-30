@@ -3,6 +3,7 @@ import { Providers } from '@/components/providers';
 import { Header } from '@/components/header';
 import { ServiceWorker } from '@/components/service-worker';
 import { RefreshOnReturn } from '@/components/refresh-on-return';
+import { KeyboardNav } from '@/components/keyboard-nav';
 import { siteConfig } from '@/components/config';
 import { currentSession } from '@/lib/session';
 import { trashCount } from '@/lib/trash';
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }) {
       <body className="flex min-h-dvh flex-col">
         <Providers>
           <RefreshOnReturn />
+          <KeyboardNav />
           <Header
             email={session?.user?.email ?? null}
             trashCount={session?.user?.id ? trashCount(session.user.id) : 0}

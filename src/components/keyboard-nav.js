@@ -1,0 +1,202 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+/** Anything can open the shortcuts sheet by dispatching this on `window`. */
+export const HELP_EVENT = 'chordy:help';
+
+const FOCUSABLE =
+  'a[href], button, input, select, textarea, summary, [role="link"][tabindex], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [tabindex]:not([tabindex="-1"])';
+const DIRECTIONS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+// Fields where the arrow keys are the caret's, except up and down, which are free to leave the field.
+const TEXT_TYPES = new Set(['text', 'search', 'email', 'url', 'password', 'tel']);
+const OWN_ARROWS = new Set(['radio', 'range', 'number', 'date', 'time', 'datetime-local']);
+
+function shown(el) {
+  if (el.disabled || el.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return false;
+  const style = getComputedStyle(el);
+  return style.visibility !== 'hidden' && style.display !== 'none';
+}
+
+/** The control the arrow key leads to: the nearest one in that direction, preferring the same row or column. */
+export function neighbour(active, [dx, dy], scope = document) {
+  const from = active.getBoundingClientRect();
+  const cx = from.left + from.width / 2;
+  const cy = from.top + from.height / 2;
+  let best = null;
+  let bestCost = Infinity;
+  for (const el of scope.querySelectorAll(FOCUSABLE)) {
+    if (el === active) continue;
+    // Going up or down, a control inside the current one (a name in a row) or around it is the same stop.
+    if (dy && (el.contains(active) || active.contains(el))) continue;
+    const r = el.getBoundingClientRect();
+    const along = dx ? (r.left + r.width / 2 - cx) * dx : (r.top + r.height / 2 - cy) * dy;
+    if (along <= 1) continue;
+    const gap = dx ? (dx > 0 ? r.left - from.right : from.left - r.right) : dy > 0 ? r.top - from.bottom : from.top - r.bottom;
+    const off = dx
+      ? Math.max(0, r.top - from.bottom, from.top - r.bottom)
+      : Math.max(0, r.left - from.right, from.left - r.right);
+    const cost = Math.max(0, gap) + off * 3 + along * 0.01;
+    if (cost >= bestCost) continue;
+    if (!shown(el)) continue;
+    best = el;
+    bestCost = cost;
+  }
+  return best;
+}
+
+function firstOnScreen(scope = document) {
+  for (const el of scope.querySelectorAll(FOCUSABLE)) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 60 && r.top < window.innerHeight && shown(el)) return el;
+  }
+  return null;
+}
+
+const KEYS = [
+  ['Everywhere', [
+    ['↑ ↓ ← →', 'Move between controls'],
+    ['Enter', 'Open or press the one in focus'],
+    ['Tab', 'Next control in reading order'],
+    ['/', 'Search the library'],
+    ['N', 'Add a song (from the library)'],
+    ['Esc', 'Close, clear the search, let go of a control'],
+    ['Backspace', 'Back to the library (from a song)'],
+    ['?', 'This list'],
+  ]],
+  ['In a song', [
+    ['← →', 'Previous / next song (setlist, or the library order)'],
+    ['+  −', 'Transpose up / down'],
+    ['0', 'Back to the written key'],
+    [',  .', 'Smaller / larger text'],
+    ['V', 'Normal or Fit view'],
+    ['S', 'Songs list'],
+    ['C  R  T', 'Chords, Versions, Tutorial rows'],
+    ['M', 'Metronome settings'],
+    ['E', 'Edit'],
+    ['B', 'Favourite'],
+    ['Space', 'Start / stop scrolling'],
+    ['[  ]', 'Scroll slower / faster'],
+    ['P', 'Metronome on / off'],
+    ['F', 'Stage mode'],
+    ['W', 'Keep the screen on'],
+  ]],
+];
+
+function Kbd({ children }) {
+  return <kbd className="inline-flex min-w-7 justify-center rounded-md border border-border bg-secondary px-1.5 py-0.5 font-mono text-xs font-medium">{children}</kbd>;
+}
+
+export function KeyboardNav() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    const toggle = () => setHelp((open) => !open);
+    window.addEventListener(HELP_EVENT, toggle);
+    return () => window.removeEventListener(HELP_EVENT, toggle);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const typing = Boolean(active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)));
+      const dialog = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]');
+      const open = Boolean(dialog);
+      const onSong = Boolean(document.querySelector('[data-song-page]'));
+
+      if (event.key === '?' && !typing) {
+        event.preventDefault();
+        setHelp((value) => !value);
+        return;
+      }
+      if (document.querySelector('[role="menu"], [role="listbox"]')) return;
+
+      if (!typing && !open && !event.shiftKey) {
+        if (event.key === '/') {
+          const input = document.querySelector('input[type="search"]');
+          if (input) {
+            event.preventDefault();
+            input.focus();
+            input.select();
+          }
+          return;
+        }
+        if (event.key === 'n' && pathname === '/') {
+          event.preventDefault();
+          router.push('/songs/new');
+          return;
+        }
+        // On a song, Escape lets go of a control, so the arrows turn the page again.
+        if (event.key === 'Escape' && onSong && active && active !== document.body) {
+          active.blur();
+          return;
+        }
+      }
+
+      const direction = DIRECTIONS[event.key];
+      if (!direction || event.shiftKey) return;
+      if (active?.tagName === 'TEXTAREA' || active?.tagName === 'SELECT' || active?.isContentEditable) return;
+      if (active?.tagName === 'INPUT') {
+        const type = active.type;
+        if (OWN_ARROWS.has(type)) return;
+        if (TEXT_TYPES.has(type) && direction[0] !== 0) return;
+      }
+      // On a song the arrows belong to the sheet (previous / next song) until a control has focus.
+      const idle = !active || active === document.body;
+      if (onSong && idle) return;
+
+      const scope = dialog ?? document;
+      const target = idle ? firstOnScreen(scope) : neighbour(active, direction, scope);
+      if (!target) return;
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [router, pathname]);
+
+  return (
+    <Dialog open={help} onOpenChange={setHelp}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogDescription>Everything can be reached from the keyboard.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-5">
+          {KEYS.map(([group, rows]) => (
+            <section key={group} aria-label={group}>
+              <h3 className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">{group}</h3>
+              <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-sm">
+                {rows.map(([keys, what]) => (
+                  <div key={keys} className="contents">
+                    <dt className="flex flex-wrap gap-1">
+                      {keys.split(/\s{2,}|\s(?=[^\s])/).filter(Boolean).map((k) => <Kbd key={k}>{k}</Kbd>)}
+                    </dt>
+                    <dd className="text-muted-foreground">{what}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A quiet way to find the list. */
+export function ShortcutsHint({ className }) {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(HELP_EVENT))} className={className}>
+      Shortcuts <kbd className="ml-1 rounded border border-border px-1 font-mono text-xs">?</kbd>
+    </button>
+  );
+}

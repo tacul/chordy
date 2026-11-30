@@ -204,3 +204,14 @@ body[data-stage='true'] .hide-in-stage {
 .bar-dense .w-11 { width: 2.25rem; }
 .bar-dense .w-12 { width: 2.5rem; }
 .bar-dense::-webkit-scrollbar { display: none; }
+
+
+/* Keyboard focus is always plain to see, drawn inside the control so a clipped list cannot hide it, and
+   a focused control scrolls into view clear of the sticky bars. */
+:is(a, button, summary, [role='link'], [role='checkbox'], [role='radio'], [role='tab'], [role='switch'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--brand) !important;
+  outline-offset: -2px;
+}
+:is(a, button, summary, [role='link'], [role='checkbox'], [tabindex]:not([tabindex='-1'])) {
+  scroll-margin-block: 7rem;
+}

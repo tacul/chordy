@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Pick } from '@/components/pick';
 import { GitHubMark } from '@/components/github-mark';
 import { siteConfig } from '@/components/config';
+import { ShortcutsHint } from '@/components/keyboard-nav';
 
 /**
  * Full width like the header, so its rule runs edge to edge; the text keeps to the page column.
@@ -16,6 +17,7 @@ export function SiteFooter() {
           {siteConfig.name}
         </Link>
         <span className="flex items-center gap-4">
+          <ShortcutsHint className="flex items-center hover:text-foreground hover:underline max-sm:hidden" />
           <a
             href={siteConfig.links.github}
             target="_blank"

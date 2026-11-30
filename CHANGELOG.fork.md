@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Keyboard: arrow keys move between controls (library, menus, song bar); `/` searches, `N` adds a song, `?` lists the shortcuts; on a song ← → change song, `V S C R T M E B 0 , .` and the play-bar keys; focus is always visible; returning to the library focuses the last song.
 - Library: the song you last opened is marked (rows, compact, table) and scrolled into view when you come back.
 - Sheets: `[/]` (or `[/Chorus]`, `[/Bridge]`…) ends the section above without starting another; ChordPro `{end_of_*}` imports as `[/]`.
 - Library table: the sticky header follows the hiding site header (no rows showing above it) and stays above the rows.

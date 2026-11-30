@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Download, Ellipsis, Headphones, History, ListPlus, PencilLine, Printer, Trash2 } from 'lucide-react';
+import { Download, Ellipsis, Headphones, History, ListPlus, PencilLine, Printer, Trash2 , Keyboard } from 'lucide-react';
+import { HELP_EVENT } from '@/components/keyboard-nav';
 import { AddToSetlist } from '@/components/add-to-setlist';
 import { Button } from '@/components/ui/button';
 import { FavouriteButton } from '@/components/favourite-button';
@@ -81,6 +82,10 @@ export function SongActions({ songId, title, favourite, mediaUrl, className, lab
               <History className="size-4" />
               History
             </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => window.dispatchEvent(new Event(HELP_EVENT))}>
+            <Keyboard className="size-4" />
+            Keyboard shortcuts
           </DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => window.print()}>
             <Printer className="size-4" />

@@ -147,6 +147,8 @@ export function SongList({ songs, showContinue = false }) {
     if (!el) return;
     const { top, bottom } = el.getBoundingClientRect();
     if (top < 80 || bottom > window.innerHeight - 40) el.scrollIntoView({ block: 'center' });
+    // Arriving from the keyboard, the arrows carry on from that song.
+    if (document.activeElement === document.body) el.querySelector('a[href], button')?.focus({ preventScroll: true });
   }, [lastId]);
 
   const fuse = useMemo(() => new Fuse(songs, FUSE_OPTIONS), [songs]);
@@ -219,6 +221,13 @@ export function SongList({ songs, showContinue = false }) {
   }, [fuse, query, searching, songs, sort, shelf, tableSort, view, artist]);
 
 
+  const shownIds = results.map((song) => song.id);
+  const orderKey = shownIds.join(',');
+  useEffect(() => {
+    try { sessionStorage.setItem('chordy.order', JSON.stringify(shownIds)); } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey]);
+
   if (songs.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
@@ -247,6 +256,11 @@ export function SongList({ songs, showContinue = false }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              if (query) setQuery('');
+              else event.currentTarget.blur();
+            }}
             placeholder="Search songs, artists, tags, lyrics"
             aria-label="Search songs"
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"

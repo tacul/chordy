@@ -20,6 +20,7 @@ export function FavouriteButton({ songId, favourite, labelled = false, labelClas
       // one needs the whole sentence.
       aria-label={labelled && !labelClass ? undefined : optimistic ? 'Remove from favourites' : 'Add to favourites'}
       aria-pressed={Boolean(optimistic)}
+      data-shortcut="favourite"
       onClick={() =>
         startTransition(async () => {
           setOptimistic(!optimistic);

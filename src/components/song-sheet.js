@@ -33,6 +33,7 @@ import { useMetronome } from '@/lib/use-metronome';
 import { useAutosave } from '@/lib/use-autosave';
 import { useMediaQuery, useStoredChoice } from '@/lib/hooks';
 import { artistOf } from '@/lib/display';
+import { shouldIgnoreShortcut } from '@/lib/keys';
 import { cn } from '@/lib/utils';
 
 // Every key is reachable within a tritone either way, so a wider range would only offer
@@ -267,6 +268,55 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [panel, chord, router]);
+
+  // The rest of the keyboard on a song (the play bar has Space, [ ], P, F, W and + −). The arrows turn
+  // to the previous and next song while no control has focus; with one focused they move between controls.
+  useEffect(() => {
+    const goAdjacent = (step) => {
+      if (setlist) {
+        const link = step < 0 ? setlist.prev : setlist.next;
+        if (link) router.push(`/songs/${link.songId}?setlist=${setlist.setlist.id}&item=${link.itemId}`);
+        return;
+      }
+      let ids = null;
+      try { ids = JSON.parse(sessionStorage.getItem('chordy.order') || 'null'); } catch {}
+      if (!Array.isArray(ids) || !ids.includes(song.id)) ids = songs.map((s) => s.id);
+      const target = ids[ids.indexOf(song.id) + step];
+      if (target != null) router.push(`/songs/${target}`);
+    };
+    const onKey = (event) => {
+      if (shouldIgnoreShortcut(event)) return;
+      const key = event.key;
+      if (event.shiftKey && /^[a-z]$/i.test(key)) return;
+      const idle = !document.activeElement || document.activeElement === document.body;
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        if (!idle || event.shiftKey) return;
+        event.preventDefault();
+        goAdjacent(key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
+      switch (key.toLowerCase()) {
+        case 's': openPanel('songs'); break;
+        case 'm': setPanel('metronome'); break;
+        case 'v':
+          setLayout(layout === 'fit' ? 'normal' : 'fit');
+          window.scrollTo({ top: 0 });
+          break;
+        case 'c': if (!stage && chords.length > 0) toggleRow('chords'); break;
+        case 'r': if (!stage && versions.length > 1) toggleRow('versions'); break;
+        case 't': if (!stage && song.tutorialUrl) toggleRow('video'); break;
+        case 'e': router.push(`/songs/${song.id}/edit`); break;
+        case 'b': document.querySelector('[data-shortcut="favourite"]')?.click(); break;
+        case '0': setTranspose(0); break;
+        case ',': setFontSize(Math.max(0.75, (fontSize ?? defaultFontSize) - 0.125)); break;
+        case '.': setFontSize(Math.min(1.75, (fontSize ?? defaultFontSize) + 0.125)); break;
+        default: return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [router, setlist, songs, song.id, song.tutorialUrl, layout, stage, chords.length, versions.length, fontSize, defaultFontSize, setLayout]);
 
   const labelled = (label, control) => (
     <div key={label} className="flex shrink-0 items-center gap-1.5">
