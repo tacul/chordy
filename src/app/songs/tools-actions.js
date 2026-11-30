@@ -7,7 +7,7 @@ import { markReviewed, quickFix, reviewSummary } from '@/lib/review';
 import { lookupArtist } from '@/lib/artist-lookup';
 import { askNames, llmReady, llmUp, looksGlued, restoreTitle } from '@/lib/llm-names';
 import { getSetting, llmSettings } from '@/lib/settings';
-import { lyricWindows, pickCandidate, searchByLyrics, MusixmatchError } from '@/lib/musixmatch';
+import { lyricWindows, pickCandidate, searchByLyrics, LyricSearchError } from '@/lib/lyric-search';
 import { prepared } from '@/lib/db';
 import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { getSong } from '@/lib/songs';
@@ -116,12 +116,12 @@ export async function suggestNamesAction(id) {
   }
 }
 
-/** Musixmatch: finds the song a couple of lyric lines belong to. A proposal only; cached per song. */
+/** Genius: finds the song a couple of lyric lines belong to. A proposal only; cached per song. */
 export async function lookupLyricsAction(songId, force = false) {
   const userId = await requireUserId();
-  if (!getSetting(userId, 'musixmatch.enabled')) return { status: 'error', message: 'Musixmatch is turned off in Settings.' };
-  const key = getSetting(userId, 'musixmatch.key');
-  if (!key) return { status: 'error', message: 'Add your Musixmatch key in Settings first.' };
+  if (!getSetting(userId, 'genius.enabled')) return { status: 'error', message: 'Genius is turned off in Settings.' };
+  const key = getSetting(userId, 'genius.key');
+  if (!key) return { status: 'error', message: 'Add your Genius token in Settings first.' };
   const song = getSong(userId, songId);
   if (!song) return { status: 'error', message: 'That song is gone.' };
   if (!force) {
@@ -138,6 +138,6 @@ export async function lookupLyricsAction(songId, force = false) {
     prepared('INSERT OR REPLACE INTO artist_checks_lyrics (song_id, user_id, status, result) VALUES (?, ?, ?, ?)').run(song.id, userId, status, proposal ? JSON.stringify(proposal) : null);
     return { status, proposal };
   } catch (error) {
-    return { status: 'error', message: error instanceof MusixmatchError ? error.message : `Musixmatch failed (${error.message}).` };
+    return { status: 'error', message: error instanceof LyricSearchError ? error.message : `Genius failed (${error.message}).` };
   }
 }

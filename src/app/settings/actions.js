@@ -4,9 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
 import { cleanUrl, getSetting, saveSettings } from '@/lib/settings';
 import { probeOllama } from '@/lib/llm-names';
-import { testKey, MusixmatchError } from '@/lib/musixmatch';
+import { testToken, LyricSearchError } from '@/lib/lyric-search';
 
-/** `patch`: { 'ollama.url': ..., 'musixmatch.key': 'typed key' | null (remove) | undefined (keep), ... } */
+/** `patch`: { 'ollama.url': ..., 'genius.key': 'typed token' | null (remove) | undefined (keep), ... } */
 export async function saveSettingsAction(patch) {
   const userId = await requireUserId();
   const error = saveSettings(userId, patch);
@@ -28,15 +28,17 @@ export async function probeOllamaAction(url) {
   }
 }
 
-/** Tries the key typed on the page, or the saved one when nothing was typed. One request of the plan. */
-export async function testMusixmatchAction(typed) {
+/** Tries the token typed on the page, or the saved one when nothing was typed. One request to Genius. */
+export async function testGeniusAction(typed) {
   const userId = await requireUserId();
-  const key = (typeof typed === 'string' && typed.trim()) || getSetting(userId, 'musixmatch.key');
-  if (!key) return { error: 'There is no key to try yet.' };
+  const key = (typeof typed === 'string' && typed.trim()) || getSetting(userId, 'genius.key');
+  if (!key) return { error: 'There is no token to try yet.' };
   try {
-    await testKey(key);
-    return { ok: true };
+    const { finds } = await testToken(key);
+    return finds
+      ? { ok: 'The token works, and Genius found a famous song from a line of its lyrics.' }
+      : { ok: 'The token is accepted, but Genius did not find a famous song from a line of its lyrics. Searching by lyrics may not help; try it on a few songs before relying on it.', warn: true };
   } catch (error) {
-    return { error: error instanceof MusixmatchError ? error.message : `Could not try the key (${error.message}).` };
+    return { error: error instanceof LyricSearchError ? error.message : `Could not try the token (${error.message}).` };
   }
 }

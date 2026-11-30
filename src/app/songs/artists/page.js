@@ -12,7 +12,7 @@ export default async function ArtistsPage() {
   const userId = await requireUserId();
   return (
     <Page>
-      <ArtistsView songs={candidates(userId)} ai={llmReady(llmSettings(userId))} mxm={Boolean(getSetting(userId, 'musixmatch.key')) && getSetting(userId, 'musixmatch.enabled')} />
+      <ArtistsView songs={candidates(userId)} ai={llmReady(llmSettings(userId))} lyrics={Boolean(getSetting(userId, 'genius.key')) && getSetting(userId, 'genius.enabled')} />
     </Page>
   );
 }

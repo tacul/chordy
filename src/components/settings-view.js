@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { probeOllamaAction, saveSettingsAction, testMusixmatchAction } from '@/app/settings/actions';
+import { probeOllamaAction, saveSettingsAction, testGeniusAction } from '@/app/settings/actions';
 import { useStoredChoice } from '@/lib/hooks';
 
 function Section({ title, children, note }) {
@@ -49,8 +49,8 @@ export function SettingsView({ settings }) {
   const [models, setModels] = useState([]);
   const [ollamaResult, setOllamaResult] = useState(null);
 
-  const [mxm, setMxm] = useState({ enabled: settings['musixmatch.enabled'].value, key: '' });
-  const [mxmResult, setMxmResult] = useState(null);
+  const [gen, setGen] = useState({ enabled: settings['genius.enabled'].value, key: '' });
+  const [genResult, setGenResult] = useState(null);
 
   const [services, setServices] = useState({ lrclib: settings['lrclib.enabled'].value, musicbrainz: settings['musicbrainz.enabled'].value });
   const [servicesResult, setServicesResult] = useState(null);
@@ -60,7 +60,7 @@ export function SettingsView({ settings }) {
   const save = (patch, setResult, done = 'Saved.') => start(async () => {
     const r = await saveSettingsAction(patch);
     setResult(r.error ? { error: r.error } : { ok: done });
-    if (!r.error) setMxm((prev) => ({ ...prev, key: '' }));
+    if (!r.error) setGen((prev) => ({ ...prev, key: '' }));
     router.refresh();
   });
 
@@ -71,7 +71,7 @@ export function SettingsView({ settings }) {
     setOllamaResult({ ok: `Ollama ${r.version} answers. ${r.models.length} model${r.models.length === 1 ? '' : 's'} installed${r.models.some((m) => m === ollama.model || m === `${ollama.model}:latest`) ? '' : `; “${ollama.model}” is not one of them`}.` });
   });
 
-  const mxmKeySaved = settings['musixmatch.key'].saved;
+  const genKeySaved = settings['genius.key'].saved;
 
   return (
     <div className="space-y-4">
@@ -104,22 +104,22 @@ export function SettingsView({ settings }) {
       </Section>
 
       <Section
-        title="Search by lyrics (Musixmatch)"
-        note="For songs nothing else could name. Chordy sends 4–6 words from two different lyric lines (never the whole lyrics, never your list of songs) and gets back titles and artists, which it proposes for you to accept. You need your own free API key from developer.musixmatch.com; check there which plan you get."
+        title="Search by lyrics (Genius)"
+        note="For songs nothing else could name. Chordy sends 4–6 words from two different lyric lines (never the whole lyrics, never your list of songs) to the Genius API and gets back titles and artists, which it proposes for you to accept. It needs your own free token: on genius.com/api-clients create an API client, press “Generate Access Token” and paste the Client Access Token here."
       >
-        <Switch checked={mxm.enabled} onChange={(v) => setMxm({ ...mxm, enabled: v })}>Use Musixmatch</Switch>
+        <Switch checked={gen.enabled} onChange={(v) => setGen({ ...gen, enabled: v })}>Use Genius</Switch>
         <label className="block space-y-1 text-sm">
-          <span className="text-muted-foreground">API key {mxmKeySaved ? '· saved (stored encrypted; type a new one to replace it)' : settings['musixmatch.key'].fromEnvironment ? '· set in the server’s environment' : '· not set'}</span>
-          <Input type="password" autoComplete="off" value={mxm.key} onChange={(e) => setMxm({ ...mxm, key: e.target.value })} placeholder={mxmKeySaved ? '••••••••' : 'paste your key'} className="h-10 rounded-lg" />
+          <span className="text-muted-foreground">Client Access Token {genKeySaved ? '· saved (stored encrypted; type a new one to replace it)' : settings['genius.key'].fromEnvironment ? '· set in the server’s environment' : '· not set'}</span>
+          <Input type="password" autoComplete="off" value={gen.key} onChange={(e) => setGen({ ...gen, key: e.target.value })} placeholder={genKeySaved ? '••••••••' : 'paste your token'} className="h-10 rounded-lg" />
         </label>
-        <Status result={mxmResult} />
+        <Status result={genResult} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" className="h-10 rounded-lg" disabled={pending} onClick={() => save({ 'musixmatch.enabled': mxm.enabled, 'musixmatch.key': mxm.key || undefined }, setMxmResult, mxm.key ? 'Saved. The key is stored encrypted and is not shown again.' : 'Saved.')}>Save</Button>
-          <Button type="button" variant="outline" className="h-10 rounded-lg" disabled={pending || (!mxm.key && !mxmKeySaved && !settings['musixmatch.key'].fromEnvironment)}
-            onClick={() => start(async () => { const r = await testMusixmatchAction(mxm.key); setMxmResult(r.error ? { error: r.error } : { ok: 'The key works (that used one request of your plan).' }); })}>Test the key</Button>
-          {mxmKeySaved ? <Button type="button" variant="ghost" className="h-10 rounded-lg text-destructive" disabled={pending} onClick={() => { if (window.confirm('Remove the saved key?')) save({ 'musixmatch.key': null }, setMxmResult, 'Key removed.'); }}>Remove the key</Button> : null}
+          <Button type="button" className="h-10 rounded-lg" disabled={pending} onClick={() => save({ 'genius.enabled': gen.enabled, 'genius.key': gen.key || undefined }, setGenResult, gen.key ? 'Saved. The token is stored encrypted and is not shown again.' : 'Saved.')}>Save</Button>
+          <Button type="button" variant="outline" className="h-10 rounded-lg" disabled={pending || (!gen.key && !genKeySaved && !settings['genius.key'].fromEnvironment)}
+            onClick={() => start(async () => { const r = await testGeniusAction(gen.key); setGenResult(r.error ? { error: r.error } : { ok: r.ok }); })}>Test the token</Button>
+          {genKeySaved ? <Button type="button" variant="ghost" className="h-10 rounded-lg text-destructive" disabled={pending} onClick={() => { if (window.confirm('Remove the saved token?')) save({ 'genius.key': null }, setGenResult, 'Token removed.'); }}>Remove the token</Button> : null}
         </div>
-        <p className="text-xs text-muted-foreground">Musixmatch’s terms for this kind of key are for non-commercial use. The key is stored encrypted with a secret of this server; if that secret ever changes you will need to type it again.</p>
+        <p className="text-xs text-muted-foreground">The token is stored encrypted with a secret of this server; if that secret ever changes you will need to paste it again. “Test the token” makes one request and also checks that Genius really finds a song from a line of its lyrics.</p>
       </Section>
 
       <Section title="Other services" note="What Chordy may look up outside your network. Both receive only artist and title, never lyrics.">

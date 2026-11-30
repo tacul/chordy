@@ -274,7 +274,7 @@ test('glued titles are detected, and a changed-title lookup is forgotten', () =>
 });
 
 const settings = await import('./settings.js');
-const mxm = await import('./musixmatch.js');
+const mxm = await import('./lyric-search.js');
 
 test('settings: saved value beats environment, secrets are encrypted and never read back by the page', () => {
   process.env.AUTH_SECRET = 'test-secret-for-settings-0123456789';
@@ -289,41 +289,42 @@ test('settings: saved value beats environment, secrets are encrypted and never r
   assert.ok(settings.saveSettings(U, { 'trash.days': 0 }) && settings.saveSettings(U, { 'trash.days': 9999 }), 'range checked');
   assert.ok(settings.saveSettings(U, { 'no.such': 1 }), 'unknown keys refused');
 
-  assert.equal(settings.saveSettings(U, { 'musixmatch.key': 'abcd1234efgh5678' }), null);
-  assert.equal(settings.getSetting(U, 'musixmatch.key'), 'abcd1234efgh5678');
-  const raw = getDb().prepare("SELECT value FROM user_settings WHERE user_id = ? AND key = 'musixmatch.key'").get(U).value;
+  assert.equal(settings.saveSettings(U, { 'genius.key': 'abcd1234efgh5678' }), null);
+  assert.equal(settings.getSetting(U, 'genius.key'), 'abcd1234efgh5678');
+  const raw = getDb().prepare("SELECT value FROM user_settings WHERE user_id = ? AND key = 'genius.key'").get(U).value;
   assert.ok(raw.startsWith('enc1:') && !raw.includes('abcd1234'), 'stored encrypted');
-  assert.deepEqual(settings.settingsForPage(U)['musixmatch.key'], { saved: true, fromEnvironment: false }, 'the page only learns that one is saved');
-  assert.equal(settings.saveSettings(U, { 'musixmatch.key': '' }), null);
-  assert.equal(settings.getSetting(U, 'musixmatch.key'), 'abcd1234efgh5678', 'an empty box keeps the key');
-  assert.ok(settings.saveSettings(U, { 'musixmatch.key': 'short' }), 'implausible keys refused');
-  settings.saveSettings(U, { 'musixmatch.key': null });
-  assert.equal(settings.getSetting(U, 'musixmatch.key'), null, 'null removes it');
+  assert.deepEqual(settings.settingsForPage(U)['genius.key'], { saved: true, fromEnvironment: false }, 'the page only learns that one is saved');
+  assert.equal(settings.saveSettings(U, { 'genius.key': '' }), null);
+  assert.equal(settings.getSetting(U, 'genius.key'), 'abcd1234efgh5678', 'an empty box keeps the key');
+  assert.ok(settings.saveSettings(U, { 'genius.key': 'short' }), 'implausible keys refused');
+  settings.saveSettings(U, { 'genius.key': null });
+  assert.equal(settings.getSetting(U, 'genius.key'), null, 'null removes it');
   process.env.AUTH_SECRET = 'a-different-secret-0123456789abcd';
-  settings.saveSettings(U, { 'musixmatch.key': 'abcd1234efgh5678' });
+  settings.saveSettings(U, { 'genius.key': 'abcd1234efgh5678' });
   process.env.AUTH_SECRET = 'changed-after-saving-0123456789ab';
-  assert.equal(settings.getSetting(U, 'musixmatch.key'), null, 'a changed server secret means the key must be typed again');
+  assert.equal(settings.getSetting(U, 'genius.key'), null, 'a changed server secret means the key must be typed again');
   delete process.env.OLLAMA_URL;
   settings.saveSettings(U, { 'ollama.url': '' });
   assert.equal(settings.llmSettings(U).url, '');
 });
 
-test('musixmatch: windows, answers, and which candidates are proposed', () => {
+test('lyric search (Genius): windows, answers, and which candidates are proposed', () => {
   const body = 'Am G\nsomewhere over the rainbow way up high\nC F\nthere is a land that I heard of once in a lullaby\nG\nshort one';
   assert.deepEqual(mxm.lyricWindows(body), ['somewhere over the rainbow way up', 'there is a land that I']);
   assert.deepEqual(mxm.lyricWindows('Am\nok\n'), []);
-  const answer = (tracks) => ({ message: { header: { status_code: 200 }, body: { track_list: tracks.map(([t, a, r]) => ({ track: { track_name: t, artist_name: a, track_rating: r } })) } } });
-  assert.deepEqual(mxm.parseTracks(answer([['Sonne', 'Rammstein', 90]])), [{ title: 'Sonne', artist: 'Rammstein', rating: 90 }]);
-  for (const code of [401, 402, 403, 429, 500]) assert.throws(() => mxm.parseTracks({ message: { header: { status_code: code } } }), mxm.MusixmatchError);
-  assert.ok(mxm.titleSimilarity('Mi historia entre tus dedos', 'Mi Historia Entre Tus Dedos') === 1);
-  const a = mxm.parseTracks(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani', 80], ['Otra cosa', 'Alguien', 99]]));
-  const b = mxm.parseTracks(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani', 80], ['Distinta', 'Otro', 50]]));
+  const answer = (songs) => ({ meta: { status: 200 }, response: { hits: songs.map(([t, a]) => ({ type: 'song', result: { title: t, primary_artist: { name: a } } })) } });
+  assert.deepEqual(mxm.parseHits(answer([['Sonne', 'Rammstein']])).map(({ title, artist }) => ({ title, artist })), [{ title: 'Sonne', artist: 'Rammstein' }]);
+  assert.equal(mxm.parseHits({ meta: { status: 200 }, response: { hits: [{ type: 'artist', result: { title: 'x' } }] } }).length, 0, 'only songs');
+  for (const code of [401, 403, 429, 500]) assert.throws(() => mxm.parseHits({ meta: { status: code } }), mxm.LyricSearchError);
+  assert.equal(mxm.titleSimilarity('Mi historia entre tus dedos', 'Mi Historia Entre Tus Dedos'), 1);
+  const a = mxm.parseHits(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani'], ['Otra cosa', 'Alguien']]));
+  const b = mxm.parseHits(answer([['Mi Historia Entre Tus Dedos', 'Gianluca Grignani'], ['Distinta', 'Otro']]));
   const both = mxm.pickCandidate('Mi historia entre tus dedos', [a, b]);
   assert.equal(both.artist, 'Gianluca Grignani');
   assert.equal(both.confident, true);
-  // A common phrase returns popular songs that share neither title nor a second window: nothing is proposed.
-  assert.equal(mxm.pickCandidate('Zumbale', [mxm.parseTracks(answer([['Hit A', 'X', 90]])), mxm.parseTracks(answer([['Hit B', 'Y', 90]]))]), null);
-  // Same song in both windows but a different title (we may have it under a bad name): proposed, not ticked.
+  // A common phrase returns songs that share neither a title nor a second window: nothing is proposed.
+  assert.equal(mxm.pickCandidate('Zumbale', [mxm.parseHits(answer([['Hit A', 'X']])), mxm.parseHits(answer([['Hit B', 'Y']]))]), null);
+  // The same song in both windows but a different title (ours may be badly named): proposed, not ticked.
   const weak = mxm.pickCandidate('Sin nombre', [a, b]);
   assert.equal(weak.artist, 'Gianluca Grignani');
   assert.equal(weak.confident, false);

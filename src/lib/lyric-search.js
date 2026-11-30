@@ -1,19 +1,19 @@
 import { tokenizeSheet } from './sheet/tokenize.js';
 
-// Searches Musixmatch (https://docs.musixmatch.com) for the song a few words of lyrics belong to.
+// Finds the song a few words of lyrics belong to, using the Genius API (https://docs.genius.com).
 //
 // What leaves this machine: 4–6 consecutive words of one lyric line (twice, from two different
-// lines), plus your API key. Never the whole lyrics, the title list or anything of yours. The answer
-// is title and artist only (lyric bodies are restricted on self-serve plans and are not requested).
-// Nothing is applied from here: it only proposes.
+// lines), plus your own free client access token. Never the whole lyrics, your list of songs or the
+// files. The answer is title and artist; nothing is applied from here: it only proposes.
 
-const BASE = 'https://api.musixmatch.com/ws/1.1/';
+const BASE = 'https://api.genius.com/';
+const UA = 'chordy-fork/1.0 (https://github.com/meceware/chordy)';
 const MIN_GAP_MS = 1100;
 let last = 0;
 
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export class MusixmatchError extends Error {}
+export class LyricSearchError extends Error {}
 
 /** Up to `count` windows of `size` words, each from a different lyric line (lines with 5+ words, not credits). */
 export function lyricWindows(body, count = 2, size = 6) {
@@ -35,39 +35,46 @@ export function lyricWindows(body, count = 2, size = 6) {
   return out;
 }
 
-/** Tracks out of a track.search answer; throws a readable error for the failures that matter. */
-export function parseTracks(json) {
-  const header = json?.message?.header;
-  const code = header?.status_code;
-  if (code === 401) throw new MusixmatchError('Musixmatch rejected the key (invalid or not active yet).');
-  if (code === 402) throw new MusixmatchError('Musixmatch says the daily limit of this key is used up. Try again tomorrow.');
-  if (code === 403) throw new MusixmatchError('Musixmatch refused the request (this key may not be allowed to use lyric search).');
-  if (code === 429) throw new MusixmatchError('Musixmatch says too many requests. Wait a minute.');
-  if (code !== 200) throw new MusixmatchError(`Musixmatch answered ${code ?? 'nothing usable'}.`);
-  const list = json.message.body?.track_list ?? [];
-  return list.map(({ track }) => ({ title: track?.track_name ?? '', artist: track?.artist_name ?? '', rating: Number(track?.track_rating ?? 0) })).filter((t) => t.title && t.artist);
+/** Songs out of a Genius /search answer; throws a readable error for the failures that matter. */
+export function parseHits(json, status = 200) {
+  const code = json?.meta?.status ?? status;
+  if (code === 401) throw new LyricSearchError('Genius rejected the token (wrong, or not a Client Access Token).');
+  if (code === 403) throw new LyricSearchError('Genius refused the request (the token may be revoked).');
+  if (code === 429) throw new LyricSearchError('Genius says too many requests. Wait a few minutes.');
+  if (code !== 200) throw new LyricSearchError(`Genius answered ${code ?? 'nothing usable'}.`);
+  const hits = json?.response?.hits ?? [];
+  return hits
+    .filter((h) => h.type === 'song' && h.result?.title)
+    .map((h, i) => ({ title: h.result.title, artist: h.result.primary_artist?.name || h.result.artist_names || '', rating: 100 - i, snippet: h.highlights?.[0]?.value ?? '' }))
+    .filter((t) => t.artist);
 }
 
-async function call(method, params, key) {
+async function call(path, params, key) {
   const wait = last + MIN_GAP_MS - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   last = Date.now();
-  const url = `${BASE}${method}?${new URLSearchParams({ ...params, apikey: key, format: 'json' })}`;
   let response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { Accept: 'application/json' } });
+    response = await fetch(`${BASE}${path}?${new URLSearchParams(params)}`, {
+      signal: AbortSignal.timeout(15_000),
+      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'User-Agent': UA },
+    });
   } catch (error) {
-    throw new MusixmatchError(`Musixmatch is not reachable (${error.message}).`);
+    throw new LyricSearchError(`Genius is not reachable (${error.message}).`);
   }
-  return parseTracks(await response.json().catch(() => ({})));
+  return parseHits(await response.json().catch(() => ({})), response.status);
 }
 
-export const searchByLyrics = (key, words) => call('track.search', { q_lyrics: words, f_has_lyrics: '1', s_track_rating: 'desc', page_size: '8' }, key);
+export const searchByLyrics = (key, words) => call('search', { q: words, per_page: '8' }, key);
 
-/** One cheap call to see whether the key works (counts as one request of the plan). */
-export async function testKey(key) {
-  await call('track.search', { q_track: 'hello', page_size: '1' }, key);
-  return true;
+/**
+ * Tries the token with a line of a very famous song whose title does not contain it. Returns
+ * { works: true, finds: boolean }: `works` means the token is accepted; `finds` whether the search
+ * really found the song from its lyrics (if not, this option cannot help).
+ */
+export async function testToken(key) {
+  const tracks = await searchByLyrics(key, 'is this the real life is this just fantasy');
+  return { works: true, finds: tracks.some((t) => /bohemian/i.test(t.title)) };
 }
 
 const bigrams = (s) => {
@@ -92,9 +99,9 @@ export function titleSimilarity(a, b) {
 }
 
 /**
- * `perWindow`: the track list each lyric window returned. A song is proposed when it comes back for
- * two different windows, or when its title is (nearly) ours. It is `confident` (ticked by default)
- * when both hold. Anything weaker is not proposed: a few common words match many songs.
+ * `perWindow`: the songs each lyric window returned. A song is proposed when it comes back for two
+ * different windows, or when its title is (nearly) ours. It is `confident` (ticked by default) when
+ * both hold. Anything weaker is not proposed: a few common words match many songs.
  */
 export function pickCandidate(ourTitle, perWindow) {
   const seen = new Map();
