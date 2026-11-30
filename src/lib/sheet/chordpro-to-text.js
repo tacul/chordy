@@ -67,9 +67,10 @@ export function chordproToText(source) {
         out.push(`[${value || SECTION_START[name]}]`);
       } else if (COMMENT.has(name)) {
         if (value) out.push(`[${value}]`);
-      } else if (!SECTION_END.has(name)) {
-        // Unknown directives are dropped rather than guessed at.
+      } else if (SECTION_END.has(name)) {
+        out.push('[/]');
       }
+      // Other unknown directives are dropped rather than guessed at.
       continue;
     }
 

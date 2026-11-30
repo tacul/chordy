@@ -93,10 +93,15 @@ test('converted output re-tokenizes into the line types the renderer expects', (
   const { body } = chordproToText(CHORDPRO);
   const types = tokenizeSheet(body).map((line) => line.type);
 
-  assert.deepEqual(types, ['section', 'chords', 'lyrics', 'chords', 'lyrics']);
+  assert.deepEqual(types, ["section", "chords", "lyrics", "chords", "lyrics", "end"]);
 });
 
 test('converting text that is already two-line leaves it alone', () => {
   const { body } = chordproToText(UG);
   assert.equal(body, UG.trim());
+});
+
+test('ChordPro end-of-section directives become [/]', () => {
+  const { body } = chordproToText('{start_of_chorus}\n[C]Hey\n{end_of_chorus}\n[G]Next');
+  assert.deepEqual(body.split('\n'), ['[Chorus]', 'C', 'Hey', '[/]', 'G', 'Next']);
 });

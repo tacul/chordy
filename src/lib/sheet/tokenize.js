@@ -2,6 +2,8 @@ import { isChord } from '../chords/parse.js';
 
 const TAB_LINE = /^\s*[A-Ga-g][#b]?\s*[|:]/;
 const DASH_RUN = /-{2,}/g;
+// `[/]`, or `[/Chorus]`: where the section above ends, without starting another.
+const SECTION_END = /^\s*\[\s*\/[^\]]*\]\s*$/;
 const SECTION_BRACKET = /^\s*\[([^\]]+)\]\s*$/;
 const SECTION_COLON = /^\s*([A-Z][A-Za-z0-9 .'#-]{0,28}):\s*$/;
 
@@ -53,6 +55,8 @@ export function tokenizeSheet(body) {
   return body.split('\n').map((text) => {
     if (text.trim() === '') return { type: 'blank', text };
     if (isTabLine(text)) return { type: 'tab', text };
+
+    if (SECTION_END.test(text)) return { type: 'end', text };
 
     const bracket = SECTION_BRACKET.exec(text);
     if (bracket) return { type: 'section', text, label: bracket[1] };

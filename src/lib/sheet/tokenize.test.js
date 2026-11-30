@@ -134,3 +134,11 @@ test('a chord line with Dim and a stray comma is still a chord line', () => {
   assert.equal(line.type, 'chords');
   assert.equal(line.tokens.filter((t) => t.chord).length, 5);
 });
+
+test('[/] and [/Label] end a section without starting another', () => {
+  for (const text of ['[/]', '[/Chorus]', '  [ /Verse 2 ]  ']) {
+    assert.equal(tokenizeSheet(text)[0].type, 'end', text);
+  }
+  assert.equal(tokenizeSheet('[Chorus]')[0].type, 'section');
+  assert.equal(tokenizeSheet('[/]\nsome words').length, 2);
+});

@@ -147,6 +147,13 @@ export function SheetView({
       continue;
     }
 
+    if (line.type === 'end') {
+      // Closes the section above: the chorus box stops here, and nothing is drawn.
+      inChorus = false;
+      rendered.push(<div key={index} className="h-2" />, 'end');
+      continue;
+    }
+
     if (line.type === 'tab') {
       if (showChords) {
         rendered.push(<div key={index} className={cn('text-muted-foreground', KEEP_SPACING)}>{line.text}</div>);
@@ -192,7 +199,7 @@ export function SheetView({
       current = [];
     };
     rendered.forEach((node, i) => {
-      if (kinds[i] === 'blank') return close();
+      if (kinds[i] === 'blank' || kinds[i] === 'end') return close();
       if (kinds[i] === 'section') close();
       if (current.length === 0) {
         flag = choruses[i];

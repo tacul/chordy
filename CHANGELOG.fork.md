@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Sheets: `[/]` (or `[/Chorus]`, `[/Bridge]`…) ends the section above without starting another; ChordPro `{end_of_*}` imports as `[/]`.
 - Library table: the sticky header follows the hiding site header (no rows showing above it) and stays above the rows.
 - Search online: ranks songs named like the query first, up to 20 per site with "Show more".
 - A visible Select button in the library toolbar (multi-select in any view).
