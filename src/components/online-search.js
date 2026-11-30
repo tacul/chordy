@@ -8,6 +8,9 @@ import { searchOnlineAction } from '@/app/songs/online-actions';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+// How many of a site's answers show before "Show more".
+const VISIBLE = 5;
+
 // The importer cleans the sheet the same way as any import: sections, chords, the key, the capo.
 async function importFrom(url) {
   const form = new FormData();
@@ -74,6 +77,7 @@ export function OnlineSearch({ query, auto }) {
   const [asked, setAsked] = useState(null);
   const [found, setFound] = useState({ q: '', results: [], failed: [] });
   const [adding, setAdding] = useState({});
+  const [expanded, setExpanded] = useState(() => new Set());
   // Once the answer is on screen it stays, even after adding a song makes the library match.
   const wanted = q.length >= 3 && (auto || asked === q || found.q === q);
 
@@ -141,10 +145,16 @@ export function OnlineSearch({ query, auto }) {
               <ul className={cn('divide-y divide-border overflow-hidden rounded-xl border border-border bg-card')}>
                 {found.results
                   .filter((hit) => hit.provider === site.id)
+                  .slice(0, expanded.has(site.id) ? undefined : VISIBLE)
                   .map((hit) => (
                     <Hit key={hit.url} hit={hit} state={adding[hit.url]} onAdd={() => add(hit)} />
                   ))}
               </ul>
+              {!expanded.has(site.id) && found.results.filter((hit) => hit.provider === site.id).length > VISIBLE ? (
+                <Button type="button" variant="ghost" size="sm" className="mt-1 h-8 rounded-lg text-muted-foreground" onClick={() => setExpanded((s) => new Set(s).add(site.id))}>
+                  Show {found.results.filter((hit) => hit.provider === site.id).length - VISIBLE} more from {site.name}
+                </Button>
+              ) : null}
             </div>
           ))}
           {found.failed.length ? <p className="text-xs text-muted-foreground">No answer from {found.failed.join(', ')}.</p> : null}

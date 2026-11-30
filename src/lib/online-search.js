@@ -22,7 +22,12 @@ async function get(url) {
 }
 
 // How well a hit answers the query: the share of its words found in the artist and title.
-const PER_SITE = { 'ultimate-guitar': 3 };
+// The same, for the title alone: a song named like the query beats one whose artist is.
+function titleRelevance(query, hit) {
+  const words = fold(query).split(' ').filter(Boolean);
+  const title = ` ${fold(hit.title)} `;
+  return words.length ? words.filter((w) => title.includes(` ${w}`)).length / words.length : 0;
+}
 
 function relevance(query, hit) {
   const words = fold(query).split(' ').filter(Boolean);
@@ -85,7 +90,7 @@ export const PROVIDERS = [
 ];
 
 /** Each site's best few answers to `query`, best first; a site that fails is listed in `failed`. */
-export async function searchProviders(query, perSite = 5) {
+export async function searchProviders(query, perSite = 20) {
   const q = String(query ?? '').trim().slice(0, 100);
   const settled = await Promise.allSettled(PROVIDERS.map((p) => p.search(q)));
   const results = [];
@@ -97,12 +102,12 @@ export async function searchProviders(query, perSite = 5) {
       return;
     }
     outcome.value
-      .map((hit, order) => ({ ...hit, provider: provider.id, providerName: provider.name, score: relevance(q, hit), order }))
+      .map((hit, order) => ({ ...hit, provider: provider.id, providerName: provider.name, score: relevance(q, hit), inTitle: titleRelevance(q, hit), order }))
       // Sites search loosely: keep what shares more than half the words, in the site's own order
       // among equals.
       .filter((hit) => hit.score > 0.5)
-      .sort((a, b) => b.score - a.score || a.order - b.order)
-      .slice(0, PER_SITE[provider.id] ?? perSite)
+      .sort((a, b) => b.score - a.score || b.inTitle - a.inTitle || a.order - b.order)
+      .slice(0, perSite)
       .forEach((hit) => results.push({ provider: hit.provider, providerName: hit.providerName, title: hit.title, artist: hit.artist, url: hit.url, detail: hit.detail }));
   });
   return { results, failed };

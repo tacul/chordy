@@ -5,7 +5,7 @@ import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, X } from 'lucide-react';
+import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, ListChecks } from 'lucide-react';
 import { OnlineSearch } from '@/components/online-search';
 import { BulkBar } from '@/components/bulk-bar';
 import { SELECT_EVENT } from '@/components/header-tools';
@@ -142,7 +142,11 @@ export function SongList({ songs, showContinue = false }) {
   // The chip that is on outlives the page while the app is open (see `remembered`); one that no
   // longer applies, such as a tag since removed, reads as All.
   const [chosen, choose] = useState(() => remembered);
-  const shelf = chosen === FAVOURITES ? (favourites > 0 ? FAVOURITES : null) : tagCounts.some(([name]) => name === chosen) ? chosen : null;
+  // `?artist=` narrows the library to one artist's songs: what a click on a name leads to. Their
+  // page shows every song, so the tag filter is set aside there, and kept for the way back.
+  const params = useSearchParams();
+  const artist = params.get('artist')?.trim() || null;
+  const shelf = artist ? null : chosen === FAVOURITES ? (favourites > 0 ? FAVOURITES : null) : tagCounts.some(([name]) => name === chosen) ? chosen : null;
   const setShelf = (next) => {
     remembered = next;
     choose(next);
@@ -167,9 +171,6 @@ export function SongList({ songs, showContinue = false }) {
   }, [typed]);
 
   // Seleccion y edicion masiva (homelab).
-  const params = useSearchParams();
-  // `?artist=` narrows the library to one artist's songs: what a click on a name leads to.
-  const artist = params.get('artist')?.trim() || null;
   // Selection is switched on from the Tools menu in the header (an event), or by arriving with ?select=1.
   const [selecting, setSelecting] = useState(() => params.get('select') === '1');
   useEffect(() => {
@@ -234,6 +235,19 @@ export function SongList({ songs, showContinue = false }) {
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </label>
+
+        <Button
+          type="button"
+          variant={selecting ? 'default' : 'outline'}
+          size="icon"
+          className="size-11 rounded-xl"
+          aria-label="Select songs"
+          aria-pressed={selecting}
+          title={selecting ? 'Stop selecting' : 'Select several songs to edit them together'}
+          onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+        >
+          <ListChecks className="size-4" />
+        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -304,23 +318,7 @@ export function SongList({ songs, showContinue = false }) {
         </DropdownMenu>
       </div>
 
-      {artist ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-8 max-w-full items-center gap-2 rounded-full bg-secondary px-3 text-sm">
-            <span className="text-muted-foreground">Artist</span>
-            <b className="truncate font-semibold">{artist}</b>
-            <span className="tabular-nums text-muted-foreground">{results.length}</span>
-          </span>
-          <Button asChild variant="ghost" size="sm" className="h-8 rounded-full">
-            <Link href="/" replace>
-              <X className="size-4" />
-              Show all songs
-            </Link>
-          </Button>
-        </div>
-      ) : null}
-
-      {tagCounts.length > 0 || favourites > 0 ? (
+      {!artist && (tagCounts.length > 0 || favourites > 0) ? (
         // Every chip in view, wrapping onto as many rows as it takes, at every width.
         <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 py-0.5">
           <Chip active={shelf === null} onClick={() => setShelf(null)} colors={NEUTRAL} count={songs.length}>

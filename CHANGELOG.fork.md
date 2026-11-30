@@ -1,6 +1,9 @@
 # Fork changelog
 
 ## Unreleased
+- Search online: ranks songs named like the query first, up to 20 per site with "Show more".
+- A visible Select button in the library toolbar (multi-select in any view).
+- Artist page (`/?artist=`): own heading and back arrow, no tag chips; the chosen tag filter is kept for the way back.
 - Song bar: the capo shows beside the key; the unused show/hide chords control is gone.
 - Artist names (library rows, table, song bar and card) open the library filtered to that artist (`/?artist=`).
 - Explore lists each group as a sortable table.
