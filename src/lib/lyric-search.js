@@ -120,5 +120,5 @@ export function pickCandidate(ourTitle, perWindow) {
   if (!ranked.length) return null;
   const best = ranked[0];
   const alternatives = [...new Map(ranked.slice(1).filter((e) => fold(e.artist) !== fold(best.artist)).map((e) => [fold(e.artist), e.artist])).values()].slice(0, 4);
-  return { artist: best.artist, track: best.title, score: null, source: 'lyrics', confident: best.agreement >= 2 && best.titleMatch, alternatives, ambiguous: false };
+  return { artist: best.artist, track: best.title, score: null, source: 'lyrics', confident: best.agreement >= 2 && best.titleMatch, agreement: best.agreement, similarity: Math.round(best.sim * 100) / 100, alternatives, ambiguous: false };
 }

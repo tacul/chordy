@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Check names: proposed corrections of titles and artists from the lyric search.
 - Lyric search uses the Genius API (free token) instead of Musixmatch (no free plan).
 - Settings page (local model, Musixmatch key stored encrypted, service switches, trash days) and a Musixmatch lyric-search pass; migration `0012`.
 - Optional local model (Ollama) to read odd names; stable GPU device numbers for LXC (`extras/host`).

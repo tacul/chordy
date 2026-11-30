@@ -29,6 +29,7 @@ comments and some labels are in Spanish (the fork is used in Spanish); the struc
 | **Local model (optional)** | `src/lib/llm-names.js`, [ollama.md](ollama.md) | "Ask AI" in Review imports and a second pass in Fill in artists, using a small model on your own network. Proposals only; an artist is kept only if it is in the name. |
 | **Settings** | `/settings`, `src/lib/settings.js` | Local model address and models, Genius token (encrypted), LRCLIB / MusicBrainz switches, trash days. See [settings.md](settings.md). |
 | **Search by lyrics (optional)** | `src/lib/lyric-search.js` | Third pass in Fill in artists: a few words of two lyric lines go to the Genius API (your own free token); proposals only. |
+| **Check names** | `/songs/names`, `src/lib/name-check.js` | Compares each song's artist and title with what a few lyric words say on Genius and proposes: a missing artist, a title that lost its spaces/accents (same letters), a different title, and — only when Genius is sure — an artist that looks wrong. History keeps the old names. |
 | **Smart tags** | `/songs/rules`, `src/lib/tag-rules.js` | Rules ("year < 1980 and country is AR → tag") that only ever add tags; applied on save, on import and when the library page loads. |
 | **Tools menu** | `src/components/song-list.js` | Select songs, find duplicates, import. |
 

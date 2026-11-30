@@ -329,3 +329,27 @@ test('lyric search (Genius): windows, answers, and which candidates are proposed
   assert.equal(weak.artist, 'Gianluca Grignani');
   assert.equal(weak.confident, false);
 });
+
+const names = await import('./name-check.js');
+
+test('check names: what to propose when the lyric search disagrees with the library', () => {
+  assert.deepEqual(names.splitSuffix('Heart Shaped Box (en Dm, capo 3)'), { base: 'Heart Shaped Box', suffix: ' (en Dm, capo 3)' });
+  assert.equal(names.cleanGeniusTitle('Roxanne - Remastered 2003'), 'Roxanne');
+  assert.equal(names.cleanGeniusTitle('Gira y gira (Live)'), 'Gira y gira');
+  assert.ok(names.sameArtistLoose('Bunbury', 'Enrique Bunbury') && names.sameArtistLoose('Fito Paez', 'Fito Páez') && !names.sameArtistLoose('Sumo', 'Pez'));
+  const proposal = (extra) => ({ artist: 'León Gieco', track: 'Del mismo barro', confident: false, agreement: 2, alternatives: [], ...extra });
+  // glued title and missing artist
+  const glued = names.classifyNames({ title: 'Delmismobarro', artist: 'Unknown' }, proposal());
+  assert.deepEqual(glued.artist, { from: 'Unknown', to: 'León Gieco', kind: 'missing' });
+  assert.deepEqual(glued.title, { from: 'Delmismobarro', to: 'Del mismo barro', kind: 'format' });
+  // our version suffix is kept
+  assert.equal(names.classifyNames({ title: 'Cuandolosangelesviajan (en G)', artist: 'León Gieco' }, proposal({ track: 'Cuando los ángeles viajan' })).title.to, 'Cuando los ángeles viajan (en G)');
+  // a different title is a rename, only when the song came back for both windows
+  assert.equal(names.classifyNames({ title: 'Capitanbeto', artist: 'Invisible' }, proposal({ artist: 'Invisible', track: 'El Anillo del Capitán Beto' })).title.kind, 'rename');
+  assert.equal(names.classifyNames({ title: 'Capitanbeto', artist: 'Invisible' }, proposal({ artist: 'Invisible', track: 'El Anillo del Capitán Beto', agreement: 1 })), null);
+  // an artist that is among those who sing it is left alone; a confident different one is flagged
+  assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'Mercedes Sosa' }, proposal({ alternatives: ['Mercedes Sosa'], confident: true })), null);
+  assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'Sumo' }, proposal({ confident: true })).artist.kind, 'different');
+  assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'Sumo' }, proposal({ confident: false })), null, 'not sure: not flagged');
+  assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'León Gieco' }, proposal({ confident: true })), null, 'already right');
+});
