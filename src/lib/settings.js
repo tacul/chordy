@@ -15,6 +15,8 @@ export const SETTINGS = {
   'genius.key': { type: 'secret', env: 'GENIUS_ACCESS_TOKEN' },
   'lrclib.enabled': { type: 'bool', default: true },
   'musicbrainz.enabled': { type: 'bool', default: true },
+  // The "Continue playing" shortcut on top of the library: off unless asked for.
+  'ui.continue': { type: 'bool', default: false },
   'trash.days': { type: 'int', default: 30, min: 1, max: 365 },
 };
 

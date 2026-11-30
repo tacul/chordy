@@ -10,13 +10,13 @@ import { youtubeId } from '@/lib/youtube';
  * Open, the video runs edge to edge under the title. A link that is not a YouTube video cannot be
  * embedded, so the card holds a button to open it instead.
  */
-export function VideoTutorial({ url }) {
+export function VideoTutorial({ url, bare = false }) {
   if (!url) return null;
 
   const id = youtubeId(url);
 
-  return (
-    <CollapsibleCard icon={CirclePlay} title="Tutorial">
+  const body = (
+    <>
       {id ? (
         <div className="aspect-video w-full bg-muted">
           <iframe
@@ -37,6 +37,14 @@ export function VideoTutorial({ url }) {
           </Button>
         </div>
       )}
+    </>
+  );
+
+  // `bare`: the player alone, for a panel that is already opened by something else.
+  if (bare) return <div className="overflow-hidden rounded-xl border border-border bg-card">{body}</div>;
+  return (
+    <CollapsibleCard icon={CirclePlay} title="Tutorial">
+      {body}
     </CollapsibleCard>
   );
 }

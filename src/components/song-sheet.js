@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Columns3, ExternalLink, Guitar, ListMusic } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
 import { SongActions } from '@/components/song-actions';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
@@ -28,6 +29,8 @@ import { initialSpeed } from '@/lib/scroll-speed';
 import { useMetronome } from '@/lib/use-metronome';
 import { useAutosave } from '@/lib/use-autosave';
 import { useMediaQuery, useStoredChoice } from '@/lib/hooks';
+import { artistOf } from '@/lib/display';
+import { cn } from '@/lib/utils';
 
 // Every key is reachable within a tritone either way, so a wider range would only offer
 // duplicate spellings of the same pitch.
@@ -87,7 +90,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const [chord, setChord] = useState(null);
   const [stage, setStage] = useState(false);
   // Como se vio la ultima vez (en este navegador): hoja normal o ajustada a la pantalla.
-  const [layout, setLayout] = useStoredChoice('chordy.sheet.layout', 'normal', ['normal', 'fit']);
+  const [layout, setLayout] = useStoredChoice('chordy.sheet.layout', 'fit', ['normal', 'fit']);
   const fitted = layout === 'fit';
   // The title card, collapsed or not, is remembered for each way of reading the sheet.
   const [cardFit, setCardFit] = useStoredChoice('chordy.card.fit', 'compact', ['compact', 'full']);
@@ -198,6 +201,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     <button
       type="button"
       onClick={() => openPanel('songs')}
+      title={`Songs (now: ${song.title})`}
       className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-accent"
     >
       <ListMusic className="size-4" />
@@ -208,67 +212,161 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     <TextSize fontSize={fontSize ?? defaultFontSize} defaultFontSize={defaultFontSize} onFontSize={setFontSize} />
   );
 
+  // The header has a slot for the page's own controls: the song page's bar lives there.
+  const slot = useSyncExternalStore(
+    () => () => {},
+    () => document.getElementById('header-slot'),
+    () => null,
+  );
+  // One extra row under the bar, opened by the chords, versions or tutorial buttons.
+  const [row, setRow] = useState(null);
+  const toggleRow = (name) => setRow((current) => (current === name ? null : name));
+  const aboveSheet = useRef(null);
+  const [fitTop, setFitTop] = useState(110);
+  useLayoutEffect(() => {
+    if (!fitted) return undefined;
+    // How far down the page the sheet starts, so the fitted sheet takes exactly what is left.
+    const measure = () => {
+      const el = sheetTop.current;
+      if (el) setFitTop(Math.round(el.getBoundingClientRect().top + window.scrollY));
+    };
+    const observer = new ResizeObserver(measure);
+    const header = document.querySelector('header');
+    if (header) observer.observe(header);
+    if (aboveSheet.current) observer.observe(aboveSheet.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [fitted, stage]);
+
+  const labelled = (label, control) => (
+    <div key={label} className="flex shrink-0 items-center gap-1.5">
+      <span className="hidden text-[10px] font-medium tracking-wider text-muted-foreground uppercase min-[1900px]:inline">{label}</span>
+      {control}
+    </div>
+  );
+  const layoutControl = (
+    <div role="radiogroup" aria-label="Sheet view" className="flex shrink-0 rounded-lg bg-secondary p-0.5 text-xs">
+      {[
+        ['normal', 'Normal', 'Scroll through the sheet'],
+        ['fit', 'Fit', 'Fit the whole sheet to the screen'],
+      ].map(([id, label, hint]) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={layout === id}
+          title={hint}
+          onClick={() => {
+            setLayout(id);
+            if (id === 'fit') window.scrollTo({ top: 0 });
+          }}
+          className={cn('h-7 rounded-md px-2.5', layout === id ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  const pill = (name, Icon, label, count) => (
+    <button
+      key={name}
+      type="button"
+      aria-expanded={row === name}
+      onClick={() => toggleRow(name)}
+      className={cn(
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium',
+        row === name ? 'border-brand bg-secondary' : 'border-input bg-card hover:bg-accent',
+      )}
+    >
+      <Icon className="size-4 text-brand" />
+      {label}
+      {count ? <span className="text-muted-foreground">{count}</span> : null}
+      <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', row === name && 'rotate-180')} />
+    </button>
+  );
+  const toolbar = (
+    <div className="bar-dense no-print flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1 [scrollbar-width:none]">
+      <div className="hidden max-w-44 min-w-0 shrink-0 leading-tight min-[1500px]:block min-[1700px]:max-w-60">
+        <div className="truncate text-sm font-semibold" title={song.title}>{song.title}</div>
+        <div className="truncate text-xs text-muted-foreground">{artistOf(song)}</div>
+      </div>
+      {songsControl}
+      {layoutControl}
+      <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
+      {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
+      {labelled('Metronome', metronomeControl)}
+      {labelled('Chords', chordsControl)}
+      {labelled('Text size', sizeControl)}
+      {stage
+        ? null
+        : [
+            chords.length > 0 ? pill('chords', Guitar, 'Chords', chords.length) : null,
+            versions.length > 1 ? pill('versions', Layers, 'Versions', versions.length) : null,
+            song.tutorialUrl ? pill('video', CirclePlay, 'Tutorial') : null,
+          ]}
+    </div>
+  );
+
   return (
     <div data-song-page className="flex flex-1 flex-col">
       <div className="flex-1">
-        <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-10 lg:pt-6">
-          <article className="min-w-0 space-y-5">
-            {setlist ? <SetlistBar context={setlist} capo={capo} onCapo={setCapo} /> : null}
+        <div className={cn('mx-auto w-full', fitted ? 'max-w-none px-3 pt-2 pb-2' : 'max-w-3xl px-4 pt-4 pb-10 lg:pt-6')}>
+          <article className="min-w-0 space-y-3">
+            <div ref={aboveSheet} className="space-y-3 empty:hidden">
+              {setlist ? <SetlistBar context={setlist} capo={capo} onCapo={setCapo} /> : null}
 
-            <div className="hide-in-stage">
-              <SongCard
-                song={song}
-                transpose={transpose}
-                tempo={tempo}
-                transposeControl={transposeControl}
-                metronomeControl={metronomeControl}
-                chordsControl={chordsControl}
-                sizeControl={sizeControl}
-                compact={cardCompact}
-                onToggle={toggleCard}
-                slim={fitted}
+              {fitted ? null : (
+                <div className="hide-in-stage">
+                  <SongCard
+                    song={song}
+                    transpose={transpose}
+                    tempo={tempo}
+                    transposeControl={transposeControl}
+                    metronomeControl={metronomeControl}
+                    chordsControl={chordsControl}
+                    sizeControl={sizeControl}
+                    compact={cardCompact}
+                    onToggle={toggleCard}
+                    slim
+                  />
+                </div>
+              )}
+
+              <CapoHint
+                suggestion={capoSuggestion}
+                applied={capoApplied}
+                onApply={applyCapo}
+                onUndo={undoCapo}
+                onDismiss={() => setCapoDismissed(true)}
+                onNever={() => setCapoHint('off')}
               />
+
+              {row && !stage ? (
+                <div className="no-print rounded-xl border border-border bg-secondary/40 p-3">
+                  {row === 'chords' ? (
+                    <div className="space-y-3">
+                      <ChordGrid chords={chords} shapes={shapes} prefs={prefs} onOpen={openChord} strip />
+                      <a
+                        href={siteConfig.links.reactChords}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground hover:underline"
+                      >
+                        Look up other fingerings on react-chords
+                        <ExternalLink className="size-3.5" aria-hidden />
+                      </a>
+                    </div>
+                  ) : null}
+                  {row === 'versions' ? <VersionTabs versions={versions} currentId={song.id} /> : null}
+                  {row === 'video' ? <VideoTutorial url={song.tutorialUrl} bare /> : null}
+                </div>
+              ) : null}
             </div>
 
-            <CapoHint
-              suggestion={capoSuggestion}
-              applied={capoApplied}
-              onApply={applyCapo}
-              onUndo={undoCapo}
-              onDismiss={() => setCapoDismissed(true)}
-              onNever={() => setCapoHint('off')}
-            />
-
-            <div className="no-print hide-in-stage flex items-center gap-2">
-              <Columns3 className="size-4 text-muted-foreground" />
-              <div role="radiogroup" aria-label="Vista de la hoja" className="flex rounded-xl bg-secondary p-1 text-sm">
-                {[
-                  ['normal', 'Normal'],
-                  ['fit', 'Ajustada a la pantalla'],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={layout === id}
-                    onClick={() => {
-                      setLayout(id);
-                      // Al pasar a ajustada, la hoja queda justo en pantalla; arriba siguen las herramientas.
-                      if (id === 'fit') requestAnimationFrame(() => sheetTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                    }}
-                    className={layout === id ? 'h-8 rounded-lg bg-background px-3 font-medium shadow-xs' : 'h-8 rounded-lg px-3 text-muted-foreground hover:text-foreground'}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <VersionTabs versions={versions} currentId={song.id} />
-
-            <VideoTutorial url={song.tutorialUrl} />
-
-            <ChordsCard chords={chords} shapes={shapes} prefs={prefs} onOpen={openChord} />
+            {stage ? <div className="no-print rounded-xl border border-border bg-secondary/40 px-2">{toolbar}</div> : null}
 
             <div ref={sheetTop} className="scroll-mt-2" />
             {fitted ? (
@@ -277,22 +375,9 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 transpose={transpose}
                 showChords={view === 'all'}
                 onChord={openChord}
-                // Una pantalla justa: todo el alto menos la barra de abajo y un margen.
-                height={`calc(100dvh - ${barHeight}px - 1rem)`}
-                // Las mismas herramientas de la tarjeta, a mano arriba de la hoja.
-                toolbar={[
-                  { label: '', control: songsControl },
-                  {
-                    label: ' ',
-                    control: (
-                      <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} className="[&_a]:h-8 [&_button]:h-8 [&_button[data-slot=button]]:text-xs" />
-                    ),
-                  },
-                  { label: song.songKey ? 'Key' : 'Transpose', control: transposeControl },
-                  { label: 'Metronome', control: metronomeControl },
-                  { label: 'Chords', control: chordsControl },
-                  { label: 'Text size', control: sizeControl },
-                ]}
+                // What is left of the screen under the bar and the rows, minus the play bar.
+                height={`calc(100dvh - ${fitTop}px - ${barHeight}px - 0.5rem)`}
+                toolbar={[]}
                 scale={(fontSize ?? defaultFontSize) / defaultFontSize}
                 basePx={defaultFontSize * 16}
               />
@@ -309,6 +394,8 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
           </article>
         </div>
       </div>
+
+      {slot && !stage ? createPortal(toolbar, slot) : null}
 
       <div ref={bar} className="no-print sticky bottom-0 z-30">
         <SaveNotice failed={failed} onRetry={retry} className="absolute inset-x-0 bottom-full mb-2 px-4" />

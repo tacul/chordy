@@ -8,6 +8,7 @@ import { Page } from '@/components/page';
 import { SiteFooter } from '@/components/site-footer';
 import { currentUserId } from '@/lib/session';
 import { listSongs } from '@/lib/songs';
+import { getSetting } from '@/lib/settings';
 import { applyRulesSometimes } from '@/lib/tag-rules';
 
 // Per-user, or the public landing page for nobody: there is nothing to prerender either way.
@@ -37,7 +38,7 @@ export default async function HomePage({ searchParams }) {
 
         <InstallHint />
 
-        <SongList songs={songs} />
+        <SongList songs={songs} showContinue={getSetting(userId, 'ui.continue')} />
       </Page>
       <SiteFooter />
     </div>

@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils';
  * (where the song has a recording), favourite and edit in view, each with its name; download,
  * print and delete one tap further in.
  */
-export function SongActions({ songId, title, favourite, mediaUrl, className }) {
+export function SongActions({ songId, title, favourite, mediaUrl, className, labelClass }) {
   const [confirming, setConfirming] = useState(false);
   const [listing, setListing] = useState(false);
   const [, startTransition] = useTransition();
@@ -43,15 +43,15 @@ export function SongActions({ songId, title, favourite, mediaUrl, className }) {
         <Button asChild variant="ghost" className="h-10 gap-1.5 rounded-xl px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3">
           <a href={mediaUrl} target="_blank" rel="noopener noreferrer" title="Listen, in a new tab">
             <Headphones className="size-5 text-muted-foreground" />
-            Listen
+            <span className={labelClass}>Listen</span>
           </a>
         </Button>
       ) : null}
-      <FavouriteButton songId={songId} favourite={favourite} labelled className="gap-1.5 px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3" />
+      <FavouriteButton songId={songId} favourite={favourite} labelled labelClass={labelClass} className="gap-1.5 px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3" />
       <Button asChild variant="ghost" className="h-10 gap-1.5 rounded-xl px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3">
-        <Link href={`/songs/${songId}/edit`}>
+        <Link href={`/songs/${songId}/edit`} aria-label="Edit" title="Edit">
           <PencilLine className="size-5 text-muted-foreground" />
-          Edit
+          <span className={labelClass}>Edit</span>
         </Link>
       </Button>
 

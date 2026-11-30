@@ -1,6 +1,8 @@
 # Fork changelog
 
 ## Unreleased
+- Song page: a single top bar in the header (Songs, Normal/Fit, Favourite, Edit, key, metronome, chords, text size, and Chords/Versions/Tutorial rows that open under it). Fit is the default view.
+- Settings: "Show Continue playing" (off by default); the library table has a Recently added column.
 - Fitted view: the title card collapses to one line (default there), Favourite/Edit/more live in its toolbar.
 - Library views: Rows, Compact and Table; table columns are chosen from a menu and sorted by clicking their headings.
 - Sheet: choruses (Chorus/Estribillo/Coro/Refrán…) sit in a tinted block with an accent edge; the fitted view toolbar has a Songs button.

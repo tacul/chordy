@@ -103,7 +103,7 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs }) {
+export function SongList({ songs, showContinue = false }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
   // How the library is drawn: the roomy rows, one short line per song, or a table with columns.
@@ -213,7 +213,7 @@ export function SongList({ songs }) {
 
   return (
     <section aria-label="Library" className="space-y-4">
-      {recent ? <Continue song={recent} /> : null}
+      {showContinue && recent ? <Continue song={recent} /> : null}
 
       <div className="flex items-center gap-2">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">

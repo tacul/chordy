@@ -165,8 +165,19 @@ function ChordTile({ name, shapes, prefs, onOpen, className, diagram }) {
 }
 
 /** The same chords as a grid: the card under the sheet. As many to a row as the width allows. */
-export function ChordGrid({ chords, shapes, prefs, onOpen }) {
+export function ChordGrid({ chords, shapes, prefs, onOpen, strip = false }) {
   if (chords.length === 0) return <p className="text-sm text-muted-foreground">No chords in this sheet.</p>;
+
+  // `strip`: one row that scrolls sideways, small tiles, for a panel that must stay short.
+  if (strip) {
+    return (
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {chords.map((name) => (
+          <ChordTile key={name} name={name} shapes={shapes} prefs={prefs} onOpen={onOpen} className="w-28" diagram="w-full" />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6">

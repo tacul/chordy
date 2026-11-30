@@ -197,3 +197,10 @@ body[data-stage='true'] .hide-in-stage {
     background: #fff;
   }
 }
+
+/* The song page's top bar: the same controls as everywhere, one notch smaller. */
+.bar-dense .h-10, .bar-dense .min-h-10 { height: 2rem; min-height: 2rem; }
+.bar-dense .size-10 { width: 2rem; height: 2rem; }
+.bar-dense .w-11 { width: 2.25rem; }
+.bar-dense .w-12 { width: 2.5rem; }
+.bar-dense::-webkit-scrollbar { display: none; }

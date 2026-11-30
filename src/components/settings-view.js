@@ -56,6 +56,7 @@ export function SettingsView({ settings }) {
   const [servicesResult, setServicesResult] = useState(null);
   const [trashDays, setTrashDays] = useState(settings['trash.days'].value);
   const [trashResult, setTrashResult] = useState(null);
+  const [showContinue, setShowContinue] = useState(settings['ui.continue'].value);
 
   const save = (patch, setResult, done = 'Saved.') => start(async () => {
     const r = await saveSettingsAction(patch);
@@ -139,8 +140,9 @@ export function SettingsView({ settings }) {
           <Input type="number" min={1} max={365} value={trashDays} onChange={(e) => setTrashDays(e.target.value)} className="h-9 w-20 rounded-lg" />
           days
         </label>
+        <Switch checked={showContinue} onChange={setShowContinue}>Show “Continue playing” on top of the library</Switch>
         <Status result={trashResult} />
-        <Button type="button" className="h-10 rounded-lg" disabled={pending} onClick={() => save({ 'trash.days': Number(trashDays) }, setTrashResult)}>Save</Button>
+        <Button type="button" className="h-10 rounded-lg" disabled={pending} onClick={() => save({ 'trash.days': Number(trashDays), 'ui.continue': showContinue }, setTrashResult)}>Save</Button>
         <div className="border-t border-border pt-3">
           <Switch checked={capoHint === 'on'} onChange={(v) => setCapoHint(v ? 'on' : 'off')}>Suggest a capo when the chords are mostly barre shapes (this browser only)</Switch>
         </div>

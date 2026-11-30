@@ -12,12 +12,12 @@ export const COLUMNS = {
   year: { label: 'Year', short: 'Year', value: (s) => (s.year ? Number(s.year) : null) },
   language: { label: 'Language', short: 'Lang', value: (s) => s.language || null },
   country: { label: 'Country', short: 'Country', value: (s) => s.country || null },
-  added: { label: 'Added', short: 'Added', value: (s) => s.createdAt ?? null, first: 'desc' },
+  added: { label: 'Recently added', short: 'Added', value: (s) => s.createdAt ?? null, first: 'desc' },
   opened: { label: 'Opened', short: 'Opened', value: (s) => s.viewedAt ?? null, first: 'desc' },
 };
 
 export const COLUMN_KEYS = Object.keys(COLUMNS);
-export const DEFAULT_COLUMNS = ['fav', 'key', 'title', 'artist', 'tags', 'opened'];
+export const DEFAULT_COLUMNS = ['fav', 'key', 'title', 'artist', 'tags', 'added', 'opened'];
 
 const text = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
