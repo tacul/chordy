@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Sheet: choruses (Chorus/Estribillo/Coro/Refrán…) sit in a tinted block with an accent edge; the fitted view toolbar has a Songs button.
 - Chord lines: `A#Dim`, `CMAJ7` (capitals in dim/aug/maj/min/sus/add/alt) and stray commas no longer turn a whole chord line into lyrics.
 - Check names: proposed corrections of titles and artists from the lyric search.
 - Lyric search uses the Genius API (free token) instead of Musixmatch (no free plan).

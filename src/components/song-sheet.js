@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Columns3, ExternalLink, Guitar } from 'lucide-react';
+import { Columns3, ExternalLink, Guitar, ListMusic } from 'lucide-react';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
 import { SongsDrawer } from '@/components/songs-drawer';
@@ -188,6 +188,16 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   );
   const metronomeControl = <MetronomeSettings label={patternLabel(pattern)} tempo={tempo} onOpen={() => setPanel('metronome')} />;
   const chordsControl = <ChordVisibility view={view} onView={setView} />;
+  const songsControl = (
+    <button
+      type="button"
+      onClick={() => openPanel('songs')}
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-accent"
+    >
+      <ListMusic className="size-4" />
+      Songs
+    </button>
+  );
   const sizeControl = (
     <TextSize fontSize={fontSize ?? defaultFontSize} defaultFontSize={defaultFontSize} onFontSize={setFontSize} />
   );
@@ -262,6 +272,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 height={`calc(100dvh - ${barHeight}px - 1rem)`}
                 // Las mismas herramientas de la tarjeta, a mano arriba de la hoja.
                 toolbar={[
+                  { label: '', control: songsControl },
                   { label: song.songKey ? 'Key' : 'Transpose', control: transposeControl },
                   { label: 'Metronome', control: metronomeControl },
                   { label: 'Chords', control: chordsControl },

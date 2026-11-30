@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { transposeSheet } from '@/lib/sheet/transpose';
+import { isChorusLabel } from '@/lib/sheet/sections';
 import { pairLine, wordsOf } from '@/lib/sheet/pair';
 import { ChordDialog } from '@/components/chord-dialog';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,9 @@ function ChordButton({ text, onSelect, className }) {
 // For every line that keeps its own spacing (chords with no words under them, lyrics alone, tab):
 // the spaces stay as written, and the line carries on below at the screen's edge instead of
 // running off it. A run with no space to break at (a tab line) breaks anywhere.
+// A chorus sits in a softly tinted block with an accent edge, so it stands out without shouting.
+const CHORUS_BOX = 'rounded-md border-l-[3px] border-primary/70 bg-primary/[0.07] px-3 py-2 [box-decoration-break:clone] [&>div:first-child]:mt-0';
+
 const KEEP_SPACING = 'whitespace-pre-wrap [overflow-wrap:anywhere]';
 
 function ExactLine({ line, onSelect }) {
@@ -95,7 +99,7 @@ export function SheetView({
   // A page that keeps its own chord dialog (the song page, shared with its chord card) takes the
   // tap; anywhere else the sheet opens a dialog of its own.
   onChord = null,
-  // "Ajustar a la pantalla": las lineas no se cortan y se agrupan en bloques (estrofas y
+  // "Ajustar a la pantalla" (homelab): las lineas no se cortan y se agrupan en bloques (estrofas y
   // secciones) que nunca se parten entre columnas. El contenedor de columnas lo arma quien llama.
   columns = false,
   // En columnas, permitir cortar lineas (una sola columna angosta): acordes sobre su silaba.
@@ -118,15 +122,19 @@ export function SheetView({
   const rendered = [];
   // Para el modo columnas: que es cada cosa dibujada (seccion, linea o blanco).
   const kinds = [];
+  const choruses = [];
+  let inChorus = false;
   const push = rendered.push.bind(rendered);
   rendered.push = (node, kind = 'line') => {
     kinds.push(kind);
+    choruses.push(inChorus);
     return push(node);
   };
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
 
     if (line.type === 'section') {
+      inChorus = isChorusLabel(line.label);
       rendered.push(
         <div
           key={index}
@@ -177,21 +185,71 @@ export function SheetView({
   if (columns) {
     const blocks = [];
     let current = [];
+    let flag = false;
+    let opens = false;
     const close = () => {
-      if (current.length) blocks.push(current);
+      if (current.length) blocks.push({ nodes: current, chorus: flag, opens: opens });
       current = [];
     };
     rendered.forEach((node, i) => {
       if (kinds[i] === 'blank') return close();
       if (kinds[i] === 'section') close();
+      if (current.length === 0) {
+        flag = choruses[i];
+        opens = kinds[i] === 'section';
+      }
       current.push(node);
     });
     close();
-    content = blocks.map((block, i) => (
-      <div key={`b${i}`} className="mb-[1.1em] break-inside-avoid [&>div:first-child]:mt-0">
-        {block}
-      </div>
-    ));
+    const out = [];
+    for (let i = 0; i < blocks.length; i += 1) {
+      const block = blocks[i];
+      if (!block.chorus) {
+        out.push(
+          <div key={`b${i}`} className="mb-[1.1em] break-inside-avoid [&>div:first-child]:mt-0">
+            {block.nodes}
+          </div>,
+        );
+        continue;
+      }
+      // Every block of one chorus goes in the same box, and the box may break between columns.
+      const group = [block];
+      let end = i + 1;
+      while (end < blocks.length && blocks[end].chorus && !blocks[end].opens) {
+        group.push(blocks[end]);
+        end += 1;
+      }
+      out.push(
+        <div key={`c${i}`} className={cn(CHORUS_BOX, 'mb-[1.1em]')}>
+          {group.map((b, j) => (
+            <div key={j} className={cn('[&>div:first-child]:mt-0', j > 0 && 'mt-[1.1em]')}>{b.nodes}</div>
+          ))}
+        </div>,
+      );
+      i = end - 1;
+    }
+    content = out;
+  } else if (choruses.some(Boolean)) {
+    const out = [];
+    for (let i = 0; i < rendered.length; i += 1) {
+      if (!choruses[i]) {
+        out.push(rendered[i]);
+        continue;
+      }
+      let end = i;
+      while (end < rendered.length && choruses[end]) end += 1;
+      // A trailing blank line belongs outside the box.
+      let last = end;
+      while (last > i && kinds[last - 1] === 'blank') last -= 1;
+      out.push(
+        <div key={`c${i}`} className={CHORUS_BOX}>
+          {rendered.slice(i, last)}
+        </div>,
+        ...rendered.slice(last, end),
+      );
+      i = end - 1;
+    }
+    content = out;
   }
 
   return (
