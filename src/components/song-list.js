@@ -71,8 +71,8 @@ function Chip({ active, onClick, colors, count, children }) {
       className={cn(
         // The pseudo-element lifts the tap target to 44px without making the chip itself taller.
         // `grow`: the chips on a full row share its spare width, so every row ends flush.
-        'relative inline-flex h-9 shrink-0 grow items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors ring-inset',
-        'after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        'relative inline-flex h-7 shrink-0 grow items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium ring-1 transition-colors ring-inset',
+        'after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         active ? colors.solid : colors.tint,
       )}
     >
@@ -299,13 +299,13 @@ export function SongList({ songs, showContinue = false }) {
 
       {tagCounts.length > 0 || favourites > 0 ? (
         // Every chip in view, wrapping onto as many rows as it takes, at every width.
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2 py-1">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 py-0.5">
           <Chip active={shelf === null} onClick={() => setShelf(null)} colors={NEUTRAL} count={songs.length}>
             All
           </Chip>
           {favourites > 0 ? (
             <Chip active={shelf === FAVOURITES} onClick={() => toggle(FAVOURITES)} colors={NEUTRAL} count={favourites}>
-              <Star className={cn('size-3.5', shelf === FAVOURITES ? 'fill-current' : 'fill-brand text-brand')} aria-hidden />
+              <Star className={cn('size-3', shelf === FAVOURITES ? 'fill-current' : 'fill-brand text-brand')} aria-hidden />
               Favourites
             </Chip>
           ) : null}

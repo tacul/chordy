@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowLeft, ChevronDown, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
 import { SongActions } from '@/components/song-actions';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
@@ -213,6 +215,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   );
 
   // The header has a slot for the page's own controls: the song page's bar lives there.
+  const router = useRouter();
   const slot = useSyncExternalStore(
     () => () => {},
     () => document.getElementById('header-slot'),
@@ -240,6 +243,20 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       window.removeEventListener('resize', measure);
     };
   }, [fitted, stage]);
+
+  // Backspace goes back to the library, unless a field, a dialog or a panel has the keyboard.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== 'Backspace' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (panel || chord || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      event.preventDefault();
+      router.push('/');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panel, chord, router]);
 
   const labelled = (label, control) => (
     <div key={label} className="flex shrink-0 items-center gap-1.5">
@@ -293,20 +310,32 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         <div className="truncate text-sm font-semibold" title={song.title}>{song.title}</div>
         <div className="truncate text-xs text-muted-foreground">{artistOf(song)}</div>
       </div>
-      {songsControl}
-      {layoutControl}
-      <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
-      {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
-      {labelled('Metronome', metronomeControl)}
-      {labelled('Chords', chordsControl)}
-      {labelled('Text size', sizeControl)}
-      {stage
-        ? null
-        : [
-            chords.length > 0 ? pill('chords', Guitar, 'Chords', chords.length) : null,
-            versions.length > 1 ? pill('versions', Layers, 'Versions', versions.length) : null,
-            song.tutorialUrl ? pill('video', CirclePlay, 'Tutorial') : null,
-          ]}
+      {/* The controls sit in the middle of the bar; with too little room the margins give way and it scrolls. */}
+      <div className="mx-auto flex shrink-0 items-center gap-2.5">
+        <Link
+          href="/"
+          title="Back to all songs (Backspace)"
+          aria-label="Back to all songs"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+        </Link>
+        {songsControl}
+        {layoutControl}
+        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} part="main" labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
+        {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
+        {labelled('Metronome', metronomeControl)}
+        {labelled('Chords', chordsControl)}
+        {labelled('Text size', sizeControl)}
+        {stage
+          ? null
+          : [
+              chords.length > 0 ? pill('chords', Guitar, 'Chords', chords.length) : null,
+              versions.length > 1 ? pill('versions', Layers, 'Versions', versions.length) : null,
+              song.tutorialUrl ? pill('video', CirclePlay, 'Tutorial') : null,
+            ]}
+        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} part="more" className="shrink-0" />
+      </div>
     </div>
   );
 
