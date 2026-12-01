@@ -10,7 +10,7 @@ import { bulkEditSongs } from '@/app/songs/actions';
 import { cn } from '@/lib/utils';
 
 const ISSUES = {
-  'unknown-chords': ['Unknown chords', 'A line with a chord Chordy does not know is shown as plain text.'],
+  'unknown-chords': ['Unknown chords', 'A line with a chord Chordy+ does not know is shown as plain text.'],
   'no-chords': ['No chords', 'No chord line was found: it may be lyrics only, or the chords were lost.'],
   'odd-title': ['Odd titles', 'The title looks like a file name, a site, or a leftover of one.'],
   'no-artist': ['No artist', 'Fill it in here, or let “Fill in artists” propose one.'],

@@ -6,6 +6,7 @@ import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { siteConfig } from '@/components/config';
 import { ChordDiagram } from '@/components/chord-diagram';
+import { useChordLabel } from '@/components/notation-context';
 import { ChordShapeEditor } from '@/components/chord-shape-editor';
 import { deleteChordShape } from '@/app/songs/shape-actions';
 import { pinChordShape, unpinChordShape } from '@/app/songs/pref-actions';
@@ -80,6 +81,7 @@ function Choice({ chord, songId, voicing, chosen }) {
  * show without their buttons.
  */
 export function ChordDialog({ chord, onClose, shapes = {}, prefs = {}, songId = null }) {
+  const label = useChordLabel();
   const [expanded, setExpanded] = useState(false);
   const [drawing, setDrawing] = useState(false);
 
@@ -110,7 +112,7 @@ export function ChordDialog({ chord, onClose, shapes = {}, prefs = {}, songId = 
       onOpenChange={(open) => (open ? null : close())}
       persistent={drawing}
       className="sm:max-w-2xl"
-      title={chord ? (drawing ? `Draw ${chord}` : chord) : ''}
+      title={chord ? (drawing ? `Draw ${label(chord)}` : label(chord)) : ''}
       description={description}
     >
       {chord && drawing ? (

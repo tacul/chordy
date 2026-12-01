@@ -5,14 +5,16 @@ import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { transposeSheet } from '@/lib/sheet/transpose';
 import { sectionKind } from '@/lib/sheet/sections';
 import { pairLine, wordsOf } from '@/lib/sheet/pair';
+import { notateSheet } from '@/lib/notation';
+import { useNotation } from '@/components/notation-context';
 import { ChordDialog } from '@/components/chord-dialog';
 import { cn } from '@/lib/utils';
 
-function ChordButton({ text, onSelect, className }) {
+function ChordButton({ text, name, onSelect, className }) {
   return (
     <button
       type="button"
-      onClick={() => onSelect(text)}
+      onClick={() => onSelect(name ?? text)}
       className={cn(
         // The pseudo-element widens the tap target past the glyphs without moving a column:
         // a one-letter chord is otherwise a 9px-wide button.
@@ -31,9 +33,9 @@ function ChordButton({ text, onSelect, className }) {
 // the spaces stay as written, and the line carries on below at the screen's edge instead of
 // running off it. A run with no space to break at (a tab line) breaks anywhere.
 // A chorus sits in a softly tinted block with an accent edge, so it stands out without shouting.
-// Verses and bridges sit quieter than the chorus: lyrics in italics and a softer ink, the verse with
-// just a thin rule on the left, the bridge on a faint panel with a dashed rule.
-const VERSE_BOX = 'border-l-2 border-muted-foreground/25 py-1 pl-3 italic text-sheet-foreground/70 [box-decoration-break:clone] [&>div:first-child]:mt-0';
+// Verses and bridges sit quieter than the chorus: the verse with just a thin rule on the left, the
+// bridge in italics on a faint panel with a dashed rule.
+const VERSE_BOX = 'border-l-2 border-muted-foreground/25 py-1 pl-3 [box-decoration-break:clone] [&>div:first-child]:mt-0';
 const BRIDGE_BOX = 'rounded-md border-l-2 border-dashed border-muted-foreground/45 bg-muted/50 px-3 py-2 italic text-sheet-foreground/75 [box-decoration-break:clone] [&>div:first-child]:mt-0';
 const boxFor = (kind) => (kind === 'verse' ? VERSE_BOX : kind === 'bridge' ? BRIDGE_BOX : CHORUS_BOX);
 const CHORUS_BOX = 'rounded-md border-l-[3px] border-primary/70 bg-primary/[0.07] px-3 py-2 [box-decoration-break:clone] [&>div:first-child]:mt-0';
@@ -49,7 +51,7 @@ function ExactLine({ line, onSelect }) {
 
     parts.push(
       token.chord
-        ? <ChordButton key={`${token.column}-${token.text}`} text={token.text} onSelect={onSelect} />
+        ? <ChordButton key={`${token.column}-${token.text}`} text={token.text} name={token.name} onSelect={onSelect} />
         : token.text,
     );
     cursor = token.column + token.text.length;
@@ -74,7 +76,7 @@ function WrappedPair({ chordLine, lyricLine, onSelect }) {
             // where a word has no chord above it.
             <span key={segmentIndex} className="grid grid-rows-[1.5em_auto] items-start">
               {segment.chord?.chord ? (
-                <ChordButton text={segment.chord.text} onSelect={onSelect} className="justify-self-start pr-3" />
+                <ChordButton text={segment.chord.text} name={segment.chord.name} onSelect={onSelect} className="justify-self-start pr-3" />
               ) : segment.chord ? (
                 <span className="pr-3 font-semibold">{segment.chord.text}</span>
               ) : (
@@ -115,9 +117,10 @@ export function SheetView({
   const [chord, setChord] = useState(null);
   const select = onChord ?? setChord;
 
+  const notation = useNotation();
   const lines = useMemo(
-    () => transposeSheet(tokenizeSheet(body), transpose),
-    [body, transpose],
+    () => notateSheet(transposeSheet(tokenizeSheet(body), transpose), notation),
+    [body, transpose, notation],
   );
 
   // Pairing a chord with the lyric fragment beneath it is what allows a row to reflow,

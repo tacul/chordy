@@ -182,7 +182,7 @@ function BatchReview({ batches, result, ignored, onCancel }) {
         <details className="rounded-xl border border-border p-3 text-sm">
           <summary className="cursor-pointer text-muted-foreground">Lo que no se importa</summary>
           <ul className="mt-2 space-y-1">
-            {existing.map((s, i) => <li key={`e${i}`}><b>{s.title}</b>: ya esta en Chordy ({s.label})</li>)}
+            {existing.map((s, i) => <li key={`e${i}`}><b>{s.title}</b>: ya esta en Chordy+ ({s.label})</li>)}
             {dups.map((s, i) => <li key={`d${i}`}><b>{s.title}</b>: copia de {s.dupOf}</li>)}
             {shown.skipped.map((s, i) => <li key={`s${i}`}><b>{s.label}</b>: {s.reason}</li>)}
           </ul>

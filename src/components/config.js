@@ -1,9 +1,9 @@
 export const siteConfig = {
-  name: 'Chordy',
-  title: 'Chordy - Your Own Guitar Chords',
+  name: 'Chordy+',
+  title: 'Chordy+ - Your Own Guitar Chords',
   description: 'Store your guitar chords and access them anywhere.',
   url: process.env.SITE_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000'),
-  from: 'Chordy',
+  from: 'Chordy+',
   // Shared by the auth config and the proxy's cookie check; they must agree.
   cookiePrefix: 'chordy',
   // Shared by the auth config and the sign-in form: how long an emailed code works, and how soon

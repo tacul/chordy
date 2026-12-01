@@ -90,7 +90,7 @@ export function NamesView({ songs }) {
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Songs</Link>
       <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">Check names</h1>
       <p className="text-sm text-muted-foreground">
-        For each song, Chordy sends 4–6 words of two of its lyric lines to Genius (never the whole lyrics) and compares the answer with how the song is named here.
+        For each song, Chordy+ sends 4–6 words of two of its lyric lines to Genius (never the whole lyrics) and compares the answer with how the song is named here.
         It proposes a missing artist, a title that lost its spaces or accents, and — only when Genius is sure — an artist that looks wrong. Covers share lyrics, so an artist that
         is among the ones that sing it is left alone. Nothing changes until you tick it and apply.
       </p>

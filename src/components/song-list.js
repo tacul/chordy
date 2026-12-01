@@ -5,7 +5,7 @@ import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
-import { ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, ListChecks } from 'lucide-react';
+import { ArrowUp, ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, ListChecks } from 'lucide-react';
 import { OnlineSearch } from '@/components/online-search';
 import { BulkBar } from '@/components/bulk-bar';
 import { SELECT_EVENT } from '@/components/header-tools';
@@ -444,6 +444,20 @@ export function SongList({ songs, showContinue = false }) {
 
       {/* Nothing here matches: ask the chord sites. With something found, it stays one click away. */}
       {searching && !selecting ? <OnlineSearch query={query} auto={results.length === 0 && !artist} /> : null}
+
+      {scrolled && results.length > 0 ? (
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          className={cn('no-print fixed right-4 z-30 size-12 rounded-full bg-card shadow-lg', selecting ? 'bottom-28' : 'bottom-20')}
+          aria-label="Back to the top"
+          title="Back to the top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp className="size-5" />
+        </Button>
+      ) : null}
 
       {!selecting && scrolled && results.length > 0 ? (
         <Button

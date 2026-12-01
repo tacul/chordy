@@ -106,7 +106,7 @@ export function SettingsView({ settings }) {
 
       <Section
         title="Search by lyrics (Genius)"
-        note="For songs nothing else could name. Chordy sends 4–6 words from two different lyric lines (never the whole lyrics, never your list of songs) to the Genius API and gets back titles and artists, which it proposes for you to accept. It needs your own free token: on genius.com/api-clients create an API client, press “Generate Access Token” and paste the Client Access Token here."
+        note="For songs nothing else could name. Chordy+ sends 4–6 words from two different lyric lines (never the whole lyrics, never your list of songs) to the Genius API and gets back titles and artists, which it proposes for you to accept. It needs your own free token: on genius.com/api-clients create an API client, press “Generate Access Token” and paste the Client Access Token here."
       >
         <Switch checked={gen.enabled} onChange={(v) => setGen({ ...gen, enabled: v })}>Use Genius</Switch>
         <label className="block space-y-1 text-sm">
@@ -123,7 +123,7 @@ export function SettingsView({ settings }) {
         <p className="text-xs text-muted-foreground">The token is stored encrypted with a secret of this server; if that secret ever changes you will need to paste it again. “Test the token” makes one request and also checks that Genius really finds a song from a line of its lyrics.</p>
       </Section>
 
-      <Section title="Other services" note="What Chordy may look up outside your network. Both receive only artist and title, never lyrics.">
+      <Section title="Other services" note="What Chordy+ may look up outside your network. Both receive only artist and title, never lyrics.">
         <Switch checked={services.lrclib} onChange={(v) => setServices({ ...services, lrclib: v })}>
           <b>LRCLIB</b>, an open lyrics service, to propose artists in <i>Fill in artists</i> (sends the cleaned title).
         </Switch>

@@ -17,7 +17,8 @@ let verdict;
 function firstVisit() {
   verdict ??=
     !localStorage.getItem(SEEN) &&
-    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+    // iPadOS asks for desktop sites by default and calls itself a Mac; a Mac has no touch screen.
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) &&
     !window.matchMedia('(display-mode: standalone)').matches &&
     !navigator.standalone;
 

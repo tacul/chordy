@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Renamed to Chordy+. Chord notation switch on the song page (C D E / Do Re Mi), remembered per account (`ui.notation`). Back-to-top button on the list. Header: Explorar and Setlists one tap away (labelled when there is room), GitHub link moved to the account menu, tools menu grouped; themed 404 page; verses lose the italics (thin rule only); iPad is recognised for the install hint.
 - Merge works on any number of songs (2 to 30): versions or combine, pick each field from any of them; floating Select button appears once the list is scrolled; bulk bar gets All/Clear; verses ("Verse 2", "Verso", "Estrofa") and bridges ("Bridge", "Puente") get their own muted italic blocks.
 - Gamepad (Gamepad API): D-pad / left stick move between controls, A presses, B goes back, X search or Songs, Y add or Favourite, LB/RB previous/next song, LT/RT transpose, Start scroll, Select shortcuts, right stick scrolls.
 - Keyboard: arrow keys move between controls (library, menus, song bar); `/` searches, `N` adds a song, `?` lists the shortcuts; on a song ← → change song, `V S C R T M E B 0 , .` and the play-bar keys; focus is always visible; returning to the library focuses the last song.

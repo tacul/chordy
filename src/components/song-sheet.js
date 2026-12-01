@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,7 +26,9 @@ import { CollapsibleCard } from '@/components/collapsible-card';
 import { siteConfig } from '@/components/config';
 import { tokenizeSheet, sheetChords } from '@/lib/sheet/tokenize';
 import { transposeSheet } from '@/lib/sheet/transpose';
-import { saveBpm, saveMetronome, saveScrollSpeed, saveTranspose } from '@/app/songs/[id]/actions';
+import { saveBpm, saveMetronome, saveNotation, saveScrollSpeed, saveTranspose } from '@/app/songs/[id]/actions';
+import { NotationContext } from '@/components/notation-context';
+import { chordLabel } from '@/lib/notation';
 import { DEFAULT_BPM, DEFAULT_PRESET, PRESETS, isSilent, parsePattern, patternLabel, serialisePattern } from '@/lib/metronome';
 import { initialSpeed } from '@/lib/scroll-speed';
 import { useMetronome } from '@/lib/use-metronome';
@@ -47,7 +49,8 @@ const TRANSPOSE_LIMIT = 6;
  * shapes rather than in the title row, which is all one button that folds the card.
  */
 function ChordsCard({ chords, shapes, prefs, onOpen }) {
-  const names = chords.length > 0 ? <span className="font-mono font-semibold text-chord">{chords.join('  ')}</span> : null;
+  const notation = useContext(NotationContext);
+  const names = chords.length > 0 ? <span className="font-mono font-semibold text-chord">{chords.map((c) => chordLabel(c, notation)).join('  ')}</span> : null;
 
   return (
     <CollapsibleCard icon={Guitar} title="Chords" summary={names}>
@@ -74,7 +77,14 @@ function ChordsCard({ chords, shapes, prefs, onOpen }) {
  * the text size; the tutorial and the song's chords, both folded; then the sheet. What is used while
  * playing is in the play bar, and a chord tapped in the sheet opens its shapes.
  */
-export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null }) {
+export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american' }) {
+  // Chord notation is the user's, not the song's: set here, remembered on their account.
+  const [notation, setNotation] = useState(savedNotation === 'latin' ? 'latin' : 'american');
+  const switchNotation = () => {
+    const next = notation === 'latin' ? 'american' : 'latin';
+    setNotation(next);
+    saveNotation(next).catch(() => {});
+  };
   const narrow = useMediaQuery('(max-width: 639px)');
   const defaultFontSize = narrow ? 0.9375 : 1.0625;
 
@@ -205,6 +215,18 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       Capo <b className="font-semibold text-foreground tabular-nums">{song.capo}</b>
     </span>
   ) : null;
+  const notationControl = (
+    <button
+      type="button"
+      onClick={switchNotation}
+      data-shortcut="notation"
+      title={notation === 'latin' ? 'Chords as Do Re Mi: switch to C D E' : 'Chords as C D E: switch to Do Re Mi'}
+      aria-label={`Chord notation: ${notation === 'latin' ? 'Do Re Mi' : 'C D E'}. Switch`}
+      className="inline-flex h-8 shrink-0 items-center rounded-lg bg-background px-2.5 font-mono text-xs font-semibold text-chord shadow-xs hover:bg-accent"
+    >
+      {notation === 'latin' ? 'Do Re' : 'C D E'}
+    </button>
+  );
   const songsControl = (
     <button
       type="button"
@@ -394,6 +416,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
         {labelled('Metronome', metronomeControl)}
         {capoControl}
+        {notationControl}
         {labelled('Text size', sizeControl)}
         {stage
           ? null
@@ -408,6 +431,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   );
 
   return (
+    <NotationContext.Provider value={notation}>
     <div data-song-page className="flex flex-1 flex-col">
       <div className="flex-1">
         <div className={cn('mx-auto w-full', fitted ? 'max-w-none px-3 pt-2 pb-2' : 'max-w-3xl px-4 pt-4 pb-10 lg:pt-6')}>
@@ -522,5 +546,6 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         onToggle={toggleMetronome}
       />
     </div>
+    </NotationContext.Provider>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { CheckSquare, CopyCheck, SpellCheck, FolderUp, ListMusic, ScanSearch, Sparkles, Trash2, UserSearch, WifiOff, Wrench } from 'lucide-react';
+import { CheckSquare, CopyCheck, SpellCheck, FolderUp, ScanSearch, Sparkles, Trash2, UserSearch, WifiOff, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -36,26 +36,26 @@ export function HeaderTools({ trashCount = 0, reviewCount = 0 }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 rounded-xl">
-        <DropdownMenuLabel>Tools</DropdownMenuLabel>
+        <DropdownMenuLabel>Edit</DropdownMenuLabel>
         <DropdownMenuItem onSelect={select} className="min-h-11 gap-2">
           <CheckSquare className="size-4" />
           Select songs (bulk edit, merge)
         </DropdownMenuItem>
-        {link('/setlists', ListMusic, 'Setlists')}
-        <DropdownMenuItem asChild className="min-h-11 gap-2">
-          <a href="/offline/setlists">
-            <WifiOff className="size-4" />
-            Offline setlists
-          </a>
-        </DropdownMenuItem>
+        {link('/songs/new', FolderUp, 'Import files or a folder')}
         <DropdownMenuSeparator />
+        <DropdownMenuLabel>Clean up the library</DropdownMenuLabel>
         {link('/songs/duplicates', CopyCheck, 'Find duplicates')}
         {link('/songs/review', ScanSearch, `Review imports${reviewCount ? ` (${reviewCount})` : ''}`)}
         {link('/songs/artists', UserSearch, 'Fill in artists')}
         {link('/songs/names', SpellCheck, 'Check names')}
         {link('/songs/rules', Sparkles, 'Smart tags')}
         <DropdownMenuSeparator />
-        {link('/songs/new', FolderUp, 'Import files or a folder')}
+        <DropdownMenuItem asChild className="min-h-11 gap-2">
+          <a href="/offline/setlists">
+            <WifiOff className="size-4" />
+            Offline setlists
+          </a>
+        </DropdownMenuItem>
         {link('/songs/trash', Trash2, `Trash${trashCount ? ` (${trashCount})` : ''}`)}
       </DropdownMenuContent>
     </DropdownMenu>

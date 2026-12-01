@@ -3,6 +3,7 @@
 import { Metronome, Minus, Plus, TriangleAlert } from 'lucide-react';
 import { ChordDiagram } from '@/components/chord-diagram';
 import { transposeName } from '@/lib/chords/parse';
+import { useChordLabel } from '@/components/notation-context';
 import { chordKeyOf, chordVoicings } from '@/lib/chords/lookup';
 import { cn } from '@/lib/utils';
 
@@ -152,7 +153,7 @@ function ChordTile({ name, shapes, prefs, onOpen, className, diagram }) {
         className,
       )}
     >
-      <span className="font-mono text-sm font-semibold text-chord">{name}</span>
+      <span className="font-mono text-sm font-semibold text-chord">{useChordLabel()(name)}</span>
       {cover && match === 'exact' ? (
         <ChordDiagram position={cover.position} caption={false} className={diagram} />
       ) : (

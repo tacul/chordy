@@ -2,11 +2,19 @@
 
 import { refresh } from 'next/cache';
 import { requireUserId } from '@/lib/session';
+import { saveSettings } from '@/lib/settings';
+import { NOTATIONS } from '@/lib/notation';
 import { setBpm, setMetronome, setScrollSpeed, setTranspose, toggleFavourite } from '@/lib/songs';
 
 export async function saveTranspose(id, semitones) {
   const userId = await requireUserId();
   setTranspose(userId, id, semitones);
+}
+
+export async function saveNotation(value) {
+  const userId = await requireUserId();
+  if (!NOTATIONS.includes(value)) return;
+  saveSettings(userId, { 'ui.notation': value });
 }
 
 export async function saveScrollSpeed(id, speed) {

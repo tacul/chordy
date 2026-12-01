@@ -4,6 +4,8 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { KeyRound, LogOut, Settings } from 'lucide-react';
+import { GitHubMark } from '@/components/github-mark';
+import { siteConfig } from '@/components/config';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -66,6 +68,15 @@ export function AccountMenu({ email }) {
             Password
           </Link>
         </DropdownMenuItem>
+
+        <DropdownMenuItem className="min-h-11" asChild>
+          <a href={siteConfig.links.github} target="_blank" rel="noopener noreferrer">
+            <GitHubMark className="size-4" />
+            Source code
+          </a>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
 
         <DropdownMenuItem
           className="min-h-11"

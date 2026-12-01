@@ -110,7 +110,7 @@ export function ArtistsView({ songs, ai = false, lyrics = false }) {
       <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Songs</Link>
       <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">Fill in artists</h1>
       <p className="text-sm text-muted-foreground">
-        {songs.length} song{songs.length === 1 ? '' : 's'} with no artist or a doubtful one. For each, Chordy asks the open lyrics service
+        {songs.length} song{songs.length === 1 ? '' : 's'} with no artist or a doubtful one. For each, Chordy+ asks the open lyrics service
         <b> LRCLIB</b> for songs with that title (only the cleaned title is sent, never the lyrics), compares the lyrics here, and proposes the artist
         when they match. Nothing changes until you tick it and apply. Covers share lyrics, so the proposals with alternatives start unticked.
       </p>
