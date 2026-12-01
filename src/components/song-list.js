@@ -163,15 +163,20 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   const hydrated = useHydrated();
   // The song opened last in this tab, marked in the list and scrolled to when you come back.
   const lastId = hydrated ? readLast() : null;
+  const BATCH = 100;
+  const [limit, setLimit] = useState(BATCH);
+  const scrolledTo = useRef(null);
   useEffect(() => {
-    if (!lastId) return;
+    if (!lastId || scrolledTo.current === lastId) return;
     const el = document.querySelector('[data-last]');
+    // Far down the list the row is not drawn yet: this runs again once the batches reach it.
     if (!el) return;
+    scrolledTo.current = lastId;
     const { top, bottom } = el.getBoundingClientRect();
     if (top < 80 || bottom > window.innerHeight - 40) el.scrollIntoView({ block: 'center' });
     // Arriving from the keyboard, the arrows carry on from that song.
     if (document.activeElement === document.body) el.querySelector('a[href], button')?.focus({ preventScroll: true });
-  }, [lastId]);
+  }, [lastId, limit]);
 
   const fuse = useMemo(() => new Fuse(songs, FUSE_OPTIONS), [songs]);
   const tagCounts = useMemo(() => {
@@ -257,6 +262,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   );
 
   const searching = query.trim() !== '';
+  // (the list is drawn in batches further down, once `results` exists)
 
   // Also search inside the lyrics. The answer is kept with the text it answered, so an old answer
   // never shows under a newer query.
@@ -307,6 +313,29 @@ export function SongList({ songs, showContinue = false, saved = null }) {
     if (shelf === FAVOURITES) return base.filter((song) => song.favourite);
     return shelf ? base.filter((song) => song.tags.includes(shelf)) : base;
   }, [fuse, query, searching, songs, sort, shelf, tableSort, view, artist]);
+
+  // 1,400 rows at once is 40,000 DOM nodes: seconds of work on a phone at every keystroke. The list
+  // is drawn in batches that follow the scroll; searching, filtering and sorting start over.
+  useEffect(() => { setLimit(BATCH); }, [query, shelf, sort, tableSort, view, artist]);
+  // Coming back to a song far down the list: draw down to it.
+  useEffect(() => {
+    if (!lastId) return;
+    const at = results.findIndex((song) => String(song.id) === lastId);
+    if (at >= 0) setLimit((current) => Math.max(current, at + 40));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId]);
+  const shown = useMemo(() => (results.length > limit ? results.slice(0, limit) : results), [results, limit]);
+  const more = useRef(null);
+  const hasMore = results.length > limit;
+  useEffect(() => {
+    const el = more.current;
+    if (!el || !hasMore) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setLimit((current) => current + BATCH);
+    }, { rootMargin: '1500px 0px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, limit]);
 
 
   const shownIds = results.map((song) => song.id);
@@ -461,7 +490,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
       ) : (
         view === 'table' ? (
           <SongTable
-            songs={results}
+            songs={shown}
             columns={columns}
             columnPicker={columnPicker}
             sort={tableSort}
@@ -473,15 +502,17 @@ export function SongList({ songs, showContinue = false, saved = null }) {
             last={lastId}
           />
         ) : view === 'compact' ? (
-          <CompactRows songs={results} selecting={selecting} picked={picked} onToggle={toggleSong} last={lastId} />
+          <CompactRows songs={shown} selecting={selecting} picked={picked} onToggle={toggleSong} last={lastId} />
         ) : (
         <SongRows>
-          {results.map((song) => (
+          {shown.map((song) => (
             <SongRow key={song.id} song={song} meta={hydrated ? songMeta(song, sort) : null} selecting={selecting} selected={picked.has(song.id)} onToggle={toggleSong} last={String(song.id) === lastId} />
           ))}
         </SongRows>
         )
       )}
+
+      {hasMore ? <div ref={more} aria-hidden className="h-px" /> : null}
 
       {lyricHits.q === typed && typed.length >= 4 && lyricHits.hits.filter((h) => !results.some((r) => r.id === h.id)).length > 0 ? (
         <section aria-label="Found in the lyrics" className="space-y-2">

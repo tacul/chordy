@@ -15,7 +15,9 @@ export default function OfflinePage() {
       </p>
       <RetryButton />
       <p className="text-sm">
-        <a className="underline" href="/offline/setlists">Open setlists saved on this device</a>
+        <a className="underline" href="/offline/songs">Open the songs saved on this device</a>
+        {' · '}
+        <a className="underline" href="/offline/setlists">Setlists</a>
       </p>
     </Page>
   );

@@ -1,6 +1,8 @@
 # Fork changelog
 
 ## Unreleased
+- Speed: the library draws 100 songs at a time (more as you scroll) instead of 1,400: page weight 3.2 MB to 0.6 MB, 41,000 DOM nodes to 3,300; the review scan only re-reads songs that changed.
+- Offline: a copy of the library (everything, favourites only, or nothing; Settings → Offline) is kept on the device and synced in the background; with no connection any page opens `/offline/songs` (list, search, favourites, transposition, text size, notation); `/songs/123` opens that song. Signing out removes the copy.
 - The remembered library layout now includes the column you sorted the table by and the Favourites chip (a symbol that could not be stored).
 - Library layout is saved through `POST /api/list-prefs` (sent with keepalive when the app is put away) instead of a server action, and a page restored from the router cache no longer overrides what the tab chose last.
 - The library remembers its sort, view, table columns and chosen tag on the account (`ui.list`), so the installed app and every device start the same. The column picker moved into the table header (top right).

@@ -1,0 +1,67 @@
+import { clearSongsOffline, getOfflineMeta, pruneSongsOffline, saveSongsOffline, setOfflineMeta, clearOfflineMeta } from '@/lib/offline-store';
+
+// Keeps a copy of the library on this device so it opens with no connection. What is kept is a
+// choice per device (it takes space): everything (a few MB), only the favourites, or nothing.
+
+export const SCOPE_KEY = 'chordy.offline.scope';
+export const SCOPES = ['all', 'favourites', 'off'];
+const FRESH_MS = 15 * 60 * 1000;
+const FULL_MS = 24 * 60 * 60 * 1000;
+
+export function offlineScope() {
+  try {
+    const value = localStorage.getItem(SCOPE_KEY);
+    return SCOPES.includes(value) ? value : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+export function setOfflineScope(value) {
+  try { localStorage.setItem(SCOPE_KEY, value); } catch {}
+}
+
+let running = null;
+
+async function once(force) {
+  const scope = offlineScope();
+  if (scope === 'off' || !navigator.onLine) return null;
+  const meta = (await getOfflineMeta()) ?? {};
+  const same = meta.scope === scope;
+  if (!force && same && meta.syncedAt && Date.now() - meta.syncedAt < FRESH_MS) return null;
+  // Only what changed since last time, except once a day (tags change without touching a song) or after switching scope.
+  const incremental = !force && same && meta.fullAt && Date.now() - meta.fullAt < FULL_MS;
+  const since = incremental ? meta.since ?? 0 : 0;
+
+  const response = await fetch(`/api/offline/songs?scope=${scope}&since=${since}`, { cache: 'no-store', credentials: 'same-origin' });
+  if (!response.ok) throw new Error('Sync failed.');
+  const data = await response.json();
+  await saveSongsOffline(data.songs);
+  await pruneSongsOffline(new Set(data.ids));
+  const newest = data.songs.reduce((m, s) => Math.max(m, s.updatedAt ?? 0), since);
+  await setOfflineMeta({
+    scope,
+    since: newest,
+    fullAt: incremental ? meta.fullAt : Date.now(),
+    syncedAt: Date.now(),
+    count: data.ids.length,
+    notation: data.notation,
+  });
+  navigator.storage?.persist?.().catch(() => {});
+  // Have the service worker keep the reader page (it is also cached when it installs).
+  fetch('/offline/songs').catch(() => {});
+  return { count: data.ids.length, changed: data.songs.length };
+}
+
+/** Syncs unless it ran recently. `force` re-reads everything. One at a time. */
+export function syncOffline({ force = false } = {}) {
+  if (!running) running = once(force).finally(() => { running = null; });
+  return running;
+}
+
+/** Stops keeping songs here and removes the copy. */
+export async function removeOfflineLibrary() {
+  setOfflineScope('off');
+  await clearSongsOffline();
+  await clearOfflineMeta();
+}

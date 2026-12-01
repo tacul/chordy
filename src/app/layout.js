@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Providers } from '@/components/providers';
 import { Header } from '@/components/header';
+import { OfflineSync } from '@/components/offline-sync';
 import { ServiceWorker } from '@/components/service-worker';
 import { RefreshOnReturn } from '@/components/refresh-on-return';
 import { KeyboardNav } from '@/components/keyboard-nav';
@@ -87,6 +88,7 @@ export default async function RootLayout({ children }) {
             {children}
           </main>
           <ServiceWorker />
+          {session?.user?.id ? <OfflineSync /> : null}
         </Providers>
         <VisitCounter />
       </body>

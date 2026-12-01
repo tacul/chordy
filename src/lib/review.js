@@ -51,6 +51,9 @@ function analyse(row) {
 }
 
 const cache = new Map();
+// One song's findings, kept while the song is as it was: a change anywhere re-reads only that song,
+// not the whole library (a full pass is a quarter of a second, and the header asks on every page).
+const analysed = new Map();
 
 function scan(userId) {
   const sig = prepared('SELECT COUNT(*) AS n, COALESCE(MAX(updated_at), 0) AS m, COALESCE(SUM(LENGTH(body)), 0) AS l FROM songs WHERE user_id = ?').get(userId);
@@ -59,15 +62,22 @@ function scan(userId) {
   if (hit && hit.key === key) return hit.rows;
   const ok = new Set(prepared('SELECT song_id FROM review_ok WHERE user_id = ?').all(userId).map((r) => r.song_id));
   const rows = [];
-  for (const row of prepared('SELECT id, title, artist, song_key AS songKey, body FROM songs WHERE user_id = ?').all(userId)) {
-    const issues = analyse(row);
+  for (const row of prepared('SELECT id, title, artist, song_key AS songKey, updated_at AS at, LENGTH(body) AS len, body FROM songs WHERE user_id = ?').all(userId)) {
+    const memo = `${userId}:${row.id}`;
+    const kept = analysed.get(memo);
+    const stamp = `${row.at}:${row.len}:${row.title}:${row.artist}:${row.songKey}`;
+    const issues = kept && kept.stamp === stamp ? kept.issues : analyse(row);
+    if (!kept || kept.stamp !== stamp) analysed.set(memo, { stamp, issues });
     if (Object.keys(issues).length) rows.push({ id: row.id, title: row.title, artist: row.artist, songKey: row.songKey, issues, reviewed: ok.has(row.id) });
   }
   cache.set(userId, { key, rows });
   return rows;
 }
 
-const rows = (userId) => scan(userId).map((r) => ({ ...r, reviewed: prepared('SELECT 1 FROM review_ok WHERE song_id = ?').get(r.id) !== undefined }));
+const rows = (userId) => {
+  const ok = new Set(prepared('SELECT song_id FROM review_ok WHERE user_id = ?').all(userId).map((r) => r.song_id));
+  return scan(userId).map((r) => ({ ...r, reviewed: ok.has(r.id) }));
+};
 
 /** Counts per issue (not counting songs already marked as fine) and the list for one issue. */
 export function reviewSummary(userId, issue = null, limit = 60, offset = 0) {

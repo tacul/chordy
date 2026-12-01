@@ -60,6 +60,20 @@ export function listSongs(userId) {
   return prepared(SQL.list).all(userId).map((song) => ({ ...song, tags: tags.get(song.id) ?? [] }));
 }
 
+/** Songs with their sheets for a device's offline copy: `ids` = every song in scope, `songs` = those changed after `since`. */
+export function offlineSongs(userId, { scope = 'all', since = 0 } = {}) {
+  const only = scope === 'favourites' ? ' AND favourite = 1' : '';
+  const ids = prepared(`SELECT id FROM songs WHERE user_id = ?${only}`).all(userId).map((r) => r.id);
+  const changed = prepared(`SELECT ${SONG_COLUMNS} FROM songs WHERE user_id = ?${only} AND updated_at > ? ORDER BY id`).all(userId, since);
+  const tags = groupTags(userId);
+  const songs = changed.map((s) => ({
+    id: s.id, title: s.title, artist: s.artist, body: s.body, songKey: s.songKey, transpose: s.transpose, capo: s.capo,
+    bpm: s.bpm, favourite: s.favourite, country: s.country, language: s.language, year: s.year, updatedAt: s.updatedAt,
+    tags: tags.get(s.id) ?? [],
+  }));
+  return { ids, songs, now: Date.now() };
+}
+
 export function getSong(userId, id) {
   const song = prepared(SQL.byId).get(Number(id), userId);
   if (!song) return null;
@@ -184,7 +198,7 @@ export function deleteSong(userId, id) {
 }
 
 /**
- * Edicion masiva: aplica el mismo cambio a varias canciones, todo en una transaccion.
+ * Edicion masiva (homelab): aplica el mismo cambio a varias canciones, todo en una transaccion.
  * `changes`: { addTags, removeTags, setTags (reemplaza), artist, country, language, year,
  * createdAt }. Solo se toca lo que viene en `changes`; un campo en null limpia el valor.
  * Devuelve cuantas canciones tocó (las de otro usuario no cuentan).

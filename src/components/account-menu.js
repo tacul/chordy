@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { signOutEverywhere } from '@/app/auth-actions';
 import { clearPendingSignIn } from '@/lib/pending-sign-in';
+import { clearOfflineLibrary } from '@/lib/offline-store';
 
 function Avatar({ email, className }) {
   return (
@@ -84,6 +85,7 @@ export function AccountMenu({ email }) {
           disabled={pending}
           onSelect={() =>
             startTransition(async () => {
+              await clearOfflineLibrary();
               await signOutEverywhere();
               // A code step left over from signing in by link would otherwise greet the next visitor,
               // since the sign-in form's memory outlives moving between pages.

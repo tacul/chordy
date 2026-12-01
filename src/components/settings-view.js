@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { probeOllamaAction, saveSettingsAction, testGeniusAction } from '@/app/settings/actions';
 import { useStoredChoice } from '@/lib/hooks';
+import { OfflineSettings } from '@/components/offline-settings';
 
 function Section({ title, children, note }) {
   return (
@@ -133,6 +134,8 @@ export function SettingsView({ settings }) {
         <Status result={servicesResult} />
         <Button type="button" className="h-10 rounded-lg" disabled={pending} onClick={() => save({ 'lrclib.enabled': services.lrclib, 'musicbrainz.enabled': services.musicbrainz }, setServicesResult)}>Save</Button>
       </Section>
+
+      <OfflineSettings />
 
       <Section title="Library">
         <label className="flex flex-wrap items-center gap-2 text-sm">
