@@ -52,6 +52,9 @@ const SORTS = {
 const SORT_KEYS = Object.keys(SORTS);
 
 const FAVOURITES = Symbol('favourites');
+// A symbol cannot be stored, so the chip is saved under this name.
+const FAVOURITES_KEY = '__favourites__';
+const tagFromStore = (tag) => (tag === FAVOURITES_KEY ? FAVOURITES : tag ?? null);
 
 function readLast() {
   try {
@@ -152,7 +155,10 @@ export function SongList({ songs, showContinue = false, saved = null }) {
     try { localStorage.setItem('chordy.list.columns', JSON.stringify(clean)); } catch {}
   };
   // A column the reader clicked on; until then the Sort menu decides the order.
-  const [tableSort, setTableSort] = useState(null);
+  const [tableSort, setTableSort] = useState(() => {
+    const from = latest ?? saved;
+    return from?.tableSort && COLUMN_KEYS.includes(from.tableSort.column) && ['asc', 'desc'].includes(from.tableSort.dir) ? from.tableSort : null;
+  });
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
   const hydrated = useHydrated();
   // The song opened last in this tab, marked in the list and scrolled to when you come back.
@@ -176,7 +182,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   const favourites = songs.filter((song) => song.favourite).length;
   // The chip that is on outlives the page while the app is open (see `remembered`); one that no
   // longer applies, such as a tag since removed, reads as All.
-  const [chosen, choose] = useState(() => (latest ? latest.tag : remembered ?? saved?.tag ?? null));
+  const [chosen, choose] = useState(() => (latest ? tagFromStore(latest.tag) : remembered ?? tagFromStore(saved?.tag)));
   // `?artist=` narrows the library to one artist's songs: what a click on a name leads to. Their
   // page shows every song, so the tag filter is set aside there, and kept for the way back.
   const params = useSearchParams();
@@ -222,10 +228,10 @@ export function SongList({ songs, showContinue = false, saved = null }) {
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const lastSaved = useRef(JSON.stringify({ sort: saved?.sort ?? null, view: saved?.view ?? null, columns: saved?.columns ?? null, tag: saved?.tag ?? null }));
+  const lastSaved = useRef(JSON.stringify({ sort: saved?.sort ?? null, view: saved?.view ?? null, columns: saved?.columns ?? null, tag: saved?.tag ?? null, tableSort: saved?.tableSort ?? null }));
   useEffect(() => {
     if (!ready) return undefined;
-    const payload = { sort, view, columns, tag: chosen };
+    const payload = { sort, view, columns, tag: chosen === FAVOURITES ? FAVOURITES_KEY : chosen, tableSort };
     const text = JSON.stringify(payload);
     latest = payload;
     if (text === lastSaved.current) return undefined;
@@ -244,7 +250,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
       document.removeEventListener('visibilitychange', leaving);
       window.removeEventListener('pagehide', send);
     };
-  }, [ready, sort, view, columns, chosen]);
+  }, [ready, sort, view, columns, chosen, tableSort]);
   const recent = useMemo(
     () => songs.filter((song) => song.viewedAt).sort((a, b) => b.viewedAt - a.viewedAt)[0] ?? null,
     [songs],
