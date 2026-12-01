@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
  * (where the song has a recording), favourite and edit in view, each with its name; download,
  * print and delete one tap further in.
  */
-export function SongActions({ songId, title, favourite, mediaUrl, className, labelClass, part = 'all' }) {
+export function SongActions({ songId, title, favourite, mediaUrl, className, labelClass, part = 'all', offline = false }) {
   // `part` splits the row in two so a page can put the menu somewhere else: 'main' (listen, favourite,
   // edit), 'more' (the ⋯ menu and its dialogs), or 'all'.
   const main = part !== 'more';
@@ -52,15 +52,15 @@ export function SongActions({ songId, title, favourite, mediaUrl, className, lab
           </a>
         </Button>
       ) : null}
-      {main ? <FavouriteButton songId={songId} favourite={favourite} labelled labelClass={labelClass} className="gap-1.5 px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3" /> : null}
-      {main ? <Button asChild variant="ghost" className="h-10 gap-1.5 rounded-xl px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3">
+      {main && !offline ? <FavouriteButton songId={songId} favourite={favourite} labelled labelClass={labelClass} className="gap-1.5 px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3" /> : null}
+      {main && !offline ? <Button asChild variant="ghost" className="h-10 gap-1.5 rounded-xl px-2 has-[>svg]:px-2 sm:gap-2 sm:px-3 sm:has-[>svg]:px-3">
         <Link href={`/songs/${songId}/edit`} aria-label="Edit" title="Edit">
           <PencilLine className="size-5 text-muted-foreground" />
           <span className={labelClass}>Edit</span>
         </Link>
       </Button> : null}
 
-      {more ? <DropdownMenu>
+      {more && !offline ? <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="size-10 rounded-xl" aria-label="More for this song" title="More">
             <Ellipsis className="size-5" />

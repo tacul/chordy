@@ -8,7 +8,7 @@ export const SCOPES = ['all', 'favourites', 'off'];
 const FRESH_MS = 15 * 60 * 1000;
 const FULL_MS = 24 * 60 * 60 * 1000;
 // Bump when what a saved song holds changes: every device then re-reads everything once.
-const FORMAT = 2;
+const FORMAT = 3;
 
 export function offlineScope() {
   try {

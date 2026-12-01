@@ -77,13 +77,20 @@ function ChordsCard({ chords, shapes, prefs, onOpen }) {
  * the text size; the tutorial and the song's chords, both folded; then the sheet. What is used while
  * playing is in the play bar, and a chord tapped in the sheet opens its shapes.
  */
-export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american' }) {
+export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american', offline = false }) {
+  // Offline, the same page runs from the copy on the device: nothing is sent to the server, and a move
+  // to another song is handed to the offline reader (which asks to be told) instead of the router.
+  const remote = (call) => (offline ? Promise.resolve() : call());
+  const navigate = (href) => {
+    const handled = !window.dispatchEvent(new CustomEvent('chordy:navigate', { detail: { href }, cancelable: true }));
+    if (!handled) router.push(href);
+  };
   // Chord notation is the user's, not the song's: set here, remembered on their account.
   const [notation, setNotation] = useState(savedNotation === 'latin' ? 'latin' : 'american');
   const switchNotation = () => {
     const next = notation === 'latin' ? 'american' : 'latin';
     setNotation(next);
-    saveNotation(next).catch(() => {});
+    remote(() => saveNotation(next)).catch(() => {});
   };
   const narrow = useMediaQuery('(max-width: 639px)');
   const defaultFontSize = narrow ? 0.9375 : 1.0625;
@@ -128,11 +135,11 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   // Local state drives the render so every tap is instant; each write is coalesced so a run of
   // taps costs one round trip. None of these has a save button, so a failure has to be visible.
   const saves = [
-    useAutosave(transpose, (value) => (setlist ? saveItemTranspose(setlist.item.id, value) : saveTranspose(song.id, value)), { initial: baseSong.transpose }),
-    useAutosave(capo, (value) => (setlist ? saveItemCapo(setlist.item.id, value) : Promise.resolve()), { initial: baseSong.capo }),
-    useAutosave(tempo, (value) => saveBpm(song.id, value), { initial: song.bpm ?? DEFAULT_BPM }),
-    useAutosave(pattern, (value) => saveMetronome(song.id, serialisePattern(value)), { serialise: serialisePattern }),
-    useAutosave(speed, (value) => saveScrollSpeed(song.id, value), { initial: initialSpeed(song.scrollSpeed) }),
+    useAutosave(transpose, (value) => remote(() => (setlist ? saveItemTranspose(setlist.item.id, value) : saveTranspose(song.id, value))), { initial: baseSong.transpose }),
+    useAutosave(capo, (value) => remote(() => (setlist ? saveItemCapo(setlist.item.id, value) : Promise.resolve())), { initial: baseSong.capo }),
+    useAutosave(tempo, (value) => remote(() => saveBpm(song.id, value)), { initial: song.bpm ?? DEFAULT_BPM }),
+    useAutosave(pattern, (value) => remote(() => saveMetronome(song.id, serialisePattern(value))), { serialise: serialisePattern }),
+    useAutosave(speed, (value) => remote(() => saveScrollSpeed(song.id, value)), { initial: initialSpeed(song.scrollSpeed) }),
   ];
   const failed = saves.some((save) => save.status === 'error');
   const retry = () => saves.filter((save) => save.status === 'error').forEach((save) => save.retry());
@@ -285,7 +292,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       if (panel || chord || document.querySelector('[role="dialog"], [role="menu"]')) return;
       event.preventDefault();
-      router.push('/');
+      navigate('/');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -297,14 +304,14 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     const goAdjacent = (step) => {
       if (setlist) {
         const link = step < 0 ? setlist.prev : setlist.next;
-        if (link) router.push(`/songs/${link.songId}?setlist=${setlist.setlist.id}&item=${link.itemId}`);
+        if (link) navigate(`/songs/${link.songId}?setlist=${setlist.setlist.id}&item=${link.itemId}`);
         return;
       }
       let ids = null;
       try { ids = JSON.parse(sessionStorage.getItem('chordy.order') || 'null'); } catch {}
       if (!Array.isArray(ids) || !ids.includes(song.id)) ids = songs.map((s) => s.id);
       const target = ids[ids.indexOf(song.id) + step];
-      if (target != null) router.push(`/songs/${target}`);
+      if (target != null) navigate(`/songs/${target}`);
     };
     const onKey = (event) => {
       if (shouldIgnoreShortcut(event)) return;
@@ -333,7 +340,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         case 'c': if (!stage && chords.length > 0) toggleRow('chords'); break;
         case 'r': if (!stage && versions.length > 1) toggleRow('versions'); break;
         case 't': if (!stage && song.tutorialUrl) toggleRow('video'); break;
-        case 'e': router.push(`/songs/${song.id}/edit`); break;
+        case 'e': if (!offline) navigate(`/songs/${song.id}/edit`); break;
         case 'b': document.querySelector('[data-shortcut="favourite"]')?.click(); break;
         case '0': setTranspose(0); break;
         case ',': setFontSize(Math.max(0.75, (fontSize ?? defaultFontSize) - 0.125)); break;
@@ -414,7 +421,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         </Link>
         {songsControl}
         {layoutControl}
-        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} part="main" labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
+        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} offline={offline} part="main" labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
         {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
         {labelled('Metronome', metronomeControl)}
         {capoControl}
@@ -427,7 +434,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
               versions.length > 1 ? pill('versions', Layers, 'Versions', versions.length) : null,
               song.tutorialUrl ? pill('video', CirclePlay, 'Tutorial') : null,
             ]}
-        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} part="more" className="shrink-0" />
+        <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} offline={offline} part="more" className="shrink-0" />
       </div>
     </div>
   );

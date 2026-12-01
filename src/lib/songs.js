@@ -71,6 +71,7 @@ export function offlineSongs(userId, { scope = 'all', since = 0 } = {}) {
     id: s.id, title: s.title, artist: s.artist, body: s.body, songKey: s.songKey, transpose: s.transpose, capo: s.capo,
     bpm: s.bpm, favourite: s.favourite, country: s.country, language: s.language, year: s.year, updatedAt: s.updatedAt,
     createdAt: s.createdAt, viewedAt: viewed.get(s.id) ?? null,
+    mediaUrl: s.mediaUrl, tutorialUrl: s.tutorialUrl, scrollSpeed: s.scrollSpeed, metronome: s.metronome,
     tags: tags.get(s.id) ?? [],
   }));
   return { ids, songs, now: Date.now() };
