@@ -1,5 +1,5 @@
 // Named after the release
-const CACHE = 'chordy-v4';
+const CACHE = 'chordy-v5';
 
 // Bare paths only. Next serves its own icon conventions under a content hash, so `/icon.svg`
 // and `/apple-icon.png` would never be read back at the URL the page asks for.
@@ -25,10 +25,19 @@ async function precache() {
   for (const path of ['/offline', '/offline/setlists', '/offline/songs']) {
     const page = await cache.match(path);
     if (!page) continue;
-    for (const m of (await page.text()).matchAll(/["'](\/_next\/static\/[^"']+)["']/g)) assets.add(m[1]);
+    // Build files named in a tag or inside the escaped data of the page's scripts, and the fonts its styles name.
+    for (const m of (await page.text()).matchAll(/\/_next\/static\/[A-Za-z0-9_\-./~%]+?\.(?:js|css|woff2?)/g)) assets.add(m[0]);
   }
   if (assets.size === 0) return;
   await Promise.allSettled([...assets].map((path) => cache.add(path)));
+  // The fonts the style files name.
+  const fonts = new Set();
+  for (const path of assets) {
+    if (!path.endsWith('.css')) continue;
+    const css = await cache.match(path);
+    if (css) for (const m of (await css.text()).matchAll(/\/_next\/static\/[A-Za-z0-9_\-./~%]+?\.woff2?/g)) fonts.add(m[0]);
+  }
+  await Promise.allSettled([...fonts].map((path) => cache.add(path)));
 }
 
 self.addEventListener('install', (event) => {
@@ -76,7 +85,9 @@ self.addEventListener('fetch', (event) => {
     // A network that does not answer (a tablet on Wi-Fi with no way to the server) hangs for a long time
     // rather than failing: give it a few seconds, then open the copy on the device. With no connection
     // at all, go straight there.
-    const offline = () => caches.match(fallback).then((hit) => hit ?? caches.match('/offline'));
+    // Nothing saved at all: say so, rather than the browser's own error page.
+    const NOTHING = () => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title><body style="font:16px system-ui;margin:2rem;max-width:30rem"><h1>Chordy+ is offline</h1><p>The songs are not saved on this device yet. Open Chordy+ once with a connection (Settings → Offline), then it will open with no connection.</p><p><a href="/">Try again</a></p>', { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const offline = () => caches.match(fallback).then((hit) => hit ?? caches.match('/offline')).then((hit) => hit ?? NOTHING());
     if (self.navigator && self.navigator.onLine === false) {
       event.respondWith(offline());
     } else {

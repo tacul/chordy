@@ -1,5 +1,6 @@
 import { countSongsOffline, getOfflineMeta } from '@/lib/offline-store';
 import { offlineScope } from '@/lib/offline-sync';
+import { ensureReaderCached, readerStatus } from '@/lib/offline-cache';
 
 /**
  * Whether this device could open the library with no connection, and how much of it is here.
@@ -24,8 +25,15 @@ export async function offlineHealth() {
 
   let worker = false;
   try { worker = Boolean((await navigator.serviceWorker?.getRegistration())?.active); } catch {}
-  let page = false;
-  try { page = Boolean(await caches.match('/offline/songs')); } catch {}
+  // The reader page and every file it needs; if some are missing and there is a connection, fetch them now.
+  let reader = await readerStatus();
+  let repaired = false;
+  if ((!reader.page || reader.missing > 0) && navigator.onLine) {
+    try { reader = await ensureReaderCached(); repaired = true; } catch {}
+  }
+  const page = reader.page && reader.missing === 0;
+  let controlled = false;
+  try { controlled = Boolean(navigator.serviceWorker?.controller); } catch {}
   let persisted = null;
   try { persisted = (await navigator.storage?.persisted?.()) ?? null; } catch {}
 
@@ -34,7 +42,8 @@ export async function offlineHealth() {
     { id: 'songs', label: `Songs on this device: ${have} of ${expected}${fresh ? '' : ' (as of the last sync)'}`, ok: expected > 0 && have >= expected, needed: true },
     { id: 'secure', label: 'Secure address (HTTPS) — needed for the app to work with no connection', ok: window.isSecureContext, needed: true },
     { id: 'worker', label: 'Offline helper (service worker) is running', ok: worker, needed: true },
-    { id: 'page', label: 'Offline reader page is saved', ok: page, needed: true },
+    { id: 'page', label: reader.page ? `Offline reader is saved (${reader.total - reader.missing} of ${reader.total} files${repaired ? ', just completed' : ''})` : 'Offline reader is not saved yet', ok: page, needed: true },
+    { id: 'control', label: controlled ? 'This page is served by the offline helper' : 'The offline helper is not in charge of this page yet (close the app and open it again)', ok: controlled, needed: false },
     { id: 'persist', label: persisted === null ? 'Protection from automatic cleanup: not supported here' : persisted ? 'Protected from automatic cleanup by the browser' : 'Not protected from cleanup (the browser may clear it when space is short)', ok: persisted !== false, needed: false },
   ];
   const missing = checks.filter((c) => c.needed && !c.ok);

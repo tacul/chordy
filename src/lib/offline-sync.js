@@ -1,3 +1,4 @@
+import { ensureReaderCached } from '@/lib/offline-cache';
 import { clearSongsOffline, countSongsOffline, getOfflineMeta, pruneSongsOffline, saveSongsOffline, setOfflineMeta, clearOfflineMeta } from '@/lib/offline-store';
 
 // Keeps a copy of the library on this device so it opens with no connection. What is kept is a
@@ -8,7 +9,7 @@ export const SCOPES = ['all', 'favourites', 'off'];
 const FRESH_MS = 15 * 60 * 1000;
 const FULL_MS = 24 * 60 * 60 * 1000;
 // Bump when what a saved song holds changes: every device then re-reads everything once.
-const FORMAT = 3;
+const FORMAT = 2;
 
 export function offlineScope() {
   try {
@@ -54,8 +55,8 @@ async function once(force) {
     format: FORMAT,
   });
   navigator.storage?.persist?.().catch(() => {});
-  // Have the service worker keep the reader page (it is also cached when it installs).
-  fetch('/offline/songs').catch(() => {});
+  // The reader page and its files must be saved too, or the songs have no way to open.
+  await ensureReaderCached().catch(() => {});
   return { count: data.ids.length, changed: data.songs.length };
 }
 

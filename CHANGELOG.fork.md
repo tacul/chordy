@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Offline fix: the service worker read the escaped chunk names of the reader page wrongly (a trailing backslash), so some script files were never saved and the page could not start with no connection. It now saves every file the reader and its styles name; Settings → Offline checks them all (and fetches what is missing); with nothing saved the worker answers with a plain explanation instead of the browser error.
 - Offline, a song opens in the real song page (same toolbar, Normal/Fit, notation, play bar, metronome, chord diagrams) fed from the device copy; what needs the server (edit, favourite, saving key/speed) is switched off. `SongSheet` takes an `offline` prop.
 - Offline reader now reuses the real library list (tags, rows/compact/table, sort, columns, remembered layout); the saved copy has a light index so the list opens fast; a song opens without reloading the page; the service worker stops waiting on a network that does not answer (3.5 s) and opens the copy on the device.
 - Settings → Offline shows how much of the library is on the device (percent bar, songs saved of total) and whether it is ready to use with no connection (HTTPS, offline helper, reader page saved); the background sync refills a copy the browser partly cleared.
