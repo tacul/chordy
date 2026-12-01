@@ -50,6 +50,7 @@ export async function downloadSetlist(id) {
 
 // --- Songs
 export const saveSongsOffline = (songs) => run('songs', 'readwrite', (s) => { for (const song of songs) s.put(song); });
+export const countSongsOffline = () => run('songs', 'readonly', (s) => s.count()).then((n) => n ?? 0);
 export const listSongsOffline = () => run('songs', 'readonly', (s) => s.getAll()).then((rows) => rows ?? []);
 export const clearSongsOffline = () => run('songs', 'readwrite', (s) => s.clear());
 

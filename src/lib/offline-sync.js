@@ -1,4 +1,4 @@
-import { clearSongsOffline, getOfflineMeta, pruneSongsOffline, saveSongsOffline, setOfflineMeta, clearOfflineMeta } from '@/lib/offline-store';
+import { clearSongsOffline, countSongsOffline, getOfflineMeta, pruneSongsOffline, saveSongsOffline, setOfflineMeta, clearOfflineMeta } from '@/lib/offline-store';
 
 // Keeps a copy of the library on this device so it opens with no connection. What is kept is a
 // choice per device (it takes space): everything (a few MB), only the favourites, or nothing.
@@ -28,9 +28,11 @@ async function once(force) {
   if (scope === 'off' || !navigator.onLine) return null;
   const meta = (await getOfflineMeta()) ?? {};
   const same = meta.scope === scope;
-  if (!force && same && meta.syncedAt && Date.now() - meta.syncedAt < FRESH_MS) return null;
+  if (!force && same && meta.syncedAt && Date.now() - meta.syncedAt < FRESH_MS && (await countSongsOffline()) >= (meta.count ?? 0)) return null;
   // Only what changed since last time, except once a day (tags change without touching a song) or after switching scope.
-  const incremental = !force && same && meta.fullAt && Date.now() - meta.fullAt < FULL_MS;
+  // A browser that cleared part of the copy has to get all of it again.
+  const complete = (await countSongsOffline()) >= (meta.count ?? 0);
+  const incremental = !force && same && complete && meta.fullAt && Date.now() - meta.fullAt < FULL_MS;
   const since = incremental ? meta.since ?? 0 : 0;
 
   const response = await fetch(`/api/offline/songs?scope=${scope}&since=${since}`, { cache: 'no-store', credentials: 'same-origin' });

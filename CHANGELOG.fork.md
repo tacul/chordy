@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Settings → Offline shows how much of the library is on the device (percent bar, songs saved of total) and whether it is ready to use with no connection (HTTPS, offline helper, reader page saved); the background sync refills a copy the browser partly cleared.
 - Speed: the library draws 100 songs at a time (more as you scroll) instead of 1,400: page weight 3.2 MB to 0.6 MB, 41,000 DOM nodes to 3,300; the review scan only re-reads songs that changed.
 - Offline: a copy of the library (everything, favourites only, or nothing; Settings → Offline) is kept on the device and synced in the background; with no connection any page opens `/offline/songs` (list, search, favourites, transposition, text size, notation); `/songs/123` opens that song. Signing out removes the copy.
 - The remembered library layout now includes the column you sorted the table by and the Favourites chip (a symbol that could not be stored).

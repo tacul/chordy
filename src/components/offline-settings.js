@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, CircleAlert, LoaderCircle } from 'lucide-react';
+import { CheckCircle2, CircleAlert, CircleDashed, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getOfflineMeta } from '@/lib/offline-store';
+import { offlineHealth } from '@/lib/offline-health';
 import { offlineScope, removeOfflineLibrary, setOfflineScope, syncOffline } from '@/lib/offline-sync';
 
 const OPTIONS = [
@@ -19,8 +20,12 @@ export function OfflineSettings() {
   const [scope, setScope] = useState('all');
   const [meta, setMeta] = useState(null);
   const [state, setState] = useState({ busy: false, message: null });
+  const [health, setHealth] = useState(null);
 
-  const refresh = useCallback(() => getOfflineMeta().then(setMeta).catch(() => setMeta(null)), []);
+  const refresh = useCallback(async () => {
+    await getOfflineMeta().then(setMeta).catch(() => setMeta(null));
+    await offlineHealth().then(setHealth).catch(() => setHealth(null));
+  }, []);
   useEffect(() => {
     setScope(offlineScope());
     refresh();
@@ -31,6 +36,7 @@ export function OfflineSettings() {
     if (value === 'off') {
       await removeOfflineLibrary();
       setMeta(null);
+      await refresh();
       setState({ busy: false, message: { ok: 'Removed from this device.' } });
       return;
     }
@@ -63,10 +69,33 @@ export function OfflineSettings() {
           </label>
         ))}
       </div>
-      {scope !== 'off' ? (
-        <p className="text-sm text-muted-foreground">
-          {meta ? `On this device: ${meta.count} song${meta.count === 1 ? '' : 's'}, synced ${when(meta.syncedAt)}.` : 'Nothing saved yet.'}
-        </p>
+      {scope !== 'off' && health ? (
+        <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3">
+          <div className={health.ready ? 'flex items-start gap-1.5 text-sm font-medium text-green-600 dark:text-green-400' : 'flex items-start gap-1.5 text-sm font-medium text-brand'}>
+            {health.ready ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <CircleAlert className="mt-0.5 size-4 shrink-0" />}
+            {health.ready ? 'Ready: this device can open your songs with no connection.' : `Not ready yet: ${health.missing.map((c) => (c.id === 'songs' ? 'songs are still being saved' : c.id === 'secure' ? 'open Chordy+ from the https address' : c.id === 'worker' ? 'the offline helper has not started' : 'the reader page is not saved yet')).join('; ')}.`}
+          </div>
+          <div>
+            <div className="mb-1 flex items-baseline justify-between text-sm">
+              <span>Downloaded</span>
+              <span className="font-mono tabular-nums">{health.percent}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={health.percent} aria-label="Songs saved on this device">
+              <div className={health.percent >= 100 ? 'h-full bg-green-500' : 'h-full bg-brand'} style={{ width: `${health.percent}%` }} />
+            </div>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {health.checks.map((c) => (
+              <li key={c.id} className="flex items-start gap-1.5">
+                {c.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-400" /> : c.needed ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
+                <span className={c.ok ? '' : 'text-muted-foreground'}>{c.label}</span>
+              </li>
+            ))}
+          </ul>
+          {health.syncedAt ? <p className="text-xs text-muted-foreground">Last sync {when(health.syncedAt)}.</p> : null}
+        </div>
+      ) : scope !== 'off' ? (
+        <p className="text-sm text-muted-foreground">Checking…</p>
       ) : null}
       {state.message?.ok ? <p role="status" className="flex items-start gap-1.5 text-sm text-green-600 dark:text-green-400"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{state.message.ok}</p> : null}
       {state.message?.error ? <p role="alert" className="flex items-start gap-1.5 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" />{state.message.error}</p> : null}
