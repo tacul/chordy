@@ -64,20 +64,40 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
     const el = sheet.current;
     if (!el || !el.clientHeight || !el.clientWidth) return;
     const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
-    let lo = MIN_PX;
-    let hi = MAX_PX;
-    for (let i = 0; i < 14; i++) {
-      const mid = (lo + hi) / 2;
-      el.style.setProperty('--sheet-size', `${mid / 16}rem`);
-      if (fits()) lo = mid;
-      else hi = mid;
+    const search = (keepSections) => {
+      if (keepSections) el.dataset.keep = '1';
+      else delete el.dataset.keep;
+      let low = MIN_PX;
+      let high = MAX_PX;
+      for (let i = 0; i < 14; i++) {
+        const mid = (low + high) / 2;
+        el.style.setProperty('--sheet-size', `${mid / 16}rem`);
+        if (fits()) low = mid;
+        else high = mid;
+      }
+      return low;
+    };
+    // Sections stay whole in one column when that costs less than ~15% of the text size;
+    // otherwise they may run over into the next column.
+    let keep = true;
+    let lo = search(true);
+    delete el.dataset.keep;
+    el.style.setProperty('--sheet-size', `${(lo * 1.15) / 16}rem`);
+    if (fits()) {
+      const split = search(false);
+      if (split > lo * 1.15) {
+        keep = false;
+        lo = split;
+      }
     }
+    if (keep) el.dataset.keep = '1';
+    else delete el.dataset.keep;
     el.style.setProperty('--sheet-size', `${lo / 16}rem`);
     const fitsAtAll = fits();
     const floor = LEGIBLE_PX;
     const width = el.clientWidth;
     if (fitsAtAll && lo >= floor && scale <= 1.001) {
-      setLayout({ key: measuredKey, mode: 'screen', px: lo * scale });
+      setLayout({ key: measuredKey, mode: 'screen', px: lo * scale, keep });
       return;
     }
     // Flujo: en pantalla ancha se mantiene la letra chica legible con varias columnas (lo mas
@@ -87,7 +107,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
     const colPx = longest * charEm * px;
     const gapPx = gapEm * px;
     const cols = Math.max(1, Math.floor((width + gapPx) / (colPx + gapPx)));
-    setLayout({ key: measuredKey, mode: 'flow', px, cols, wrap: cols === 1 && colPx > width });
+    setLayout({ key: measuredKey, mode: 'flow', px, cols, wrap: cols === 1 && colPx > width, keep: true });
   }, [basePx, scale, longest]);
 
   // Cualquier cambio vuelve a medir: primero se dibuja sin cortar lineas, se decide y se dibuja
@@ -167,6 +187,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
           sheetRef={sheet}
           sheetStyle={sheetStyle}
           tabScale={tabScale}
+          keepSections={!measuring && layout.keep}
           collapsed={collapsed}
           onToggleSection={onToggleSection}
         />

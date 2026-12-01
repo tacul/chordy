@@ -119,6 +119,8 @@ export function SheetView({
   onToggleSection = null,
   // Fit view: tabs wider than the lyrics are drawn smaller so they do not set the column width.
   tabScale = 1,
+  // Fit view: a section's box is not split between columns (set by the fit measurement).
+  keepSections = false,
 }) {
   const [chord, setChord] = useState(null);
   const select = onChord ?? setChord;
@@ -266,7 +268,7 @@ export function SheetView({
         end += 1;
       }
       out.push(
-        <div key={`c${i}`} className={cn(boxFor(block.chorus), 'mb-[1.1em]')}>
+        <div key={`c${i}`} className={cn(boxFor(block.chorus), 'section-box mb-[1.1em]')}>
           {group.map((b, j) => (
             <div key={j} className={cn('[&>div:first-child]:mt-0', j > 0 && 'mt-[1.1em]')}>{b.nodes}</div>
           ))}
@@ -305,7 +307,8 @@ export function SheetView({
         // that scrolls. (A sideways box also scrolled up and down by the 4px the chords' tap areas
         // reach past the last line, and took the first swipe each way.)
         ref={sheetRef}
-        className={cn('chord-sheet min-w-0 font-mono text-sheet-foreground', columns && !columnsWrap && '[&_*]:whitespace-pre')}
+        data-keep={keepSections ? '1' : undefined}
+        className={cn('chord-sheet min-w-0 font-mono text-sheet-foreground [&[data-keep]_.section-box]:break-inside-avoid', columns && !columnsWrap && '[&_*]:whitespace-pre')}
         style={sheetStyle ?? (fontSize ? { '--sheet-size': `${fontSize}rem` } : undefined)}
       >
         {content}

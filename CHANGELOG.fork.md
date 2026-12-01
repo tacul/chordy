@@ -57,3 +57,4 @@
 - Folded sections are remembered per user and song (account setting ui.folds via /api/folds; also kept in this browser for offline; a changed sheet starts unfolded).
 - Fit view: the column width ignores folded sections, so folding a wide section (a tab riff) lets the text grow.
 - Fit view: a tab wider than the lyrics is drawn smaller (down to 60%) so it no longer sets the column width for the whole song.
+- Fit view: section boxes (verse/chorus/bridge) are kept whole in one column unless that would shrink the text by more than ~15%.
