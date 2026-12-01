@@ -70,7 +70,7 @@ export function SongRow({ song, meta, current = false, last = false, onClick, se
   const Wrapper = selecting ? 'button' : Link;
   const wrapperProps = selecting
     ? { type: 'button', onClick: () => onToggle(song.id), role: 'checkbox', 'aria-checked': selected }
-    : { href: `/songs/${song.id}`, onClick };
+    : { href: `/songs/${song.id}`, onClick, prefetch: false };
 
   return (
     <li data-last={last || undefined}>

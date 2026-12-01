@@ -6,6 +6,7 @@ import { Page } from '@/components/page';
 import { SongSheet } from '@/components/song-sheet';
 import { SongList } from '@/components/song-list';
 import { compareText } from '@/lib/collate';
+import { perfEnd, perfStart } from '@/lib/perf-log';
 import { getOfflineMeta, getSongOffline, listSongsOffline } from '@/lib/offline-store';
 
 // The library as it is on this device, with no server: the same list as the real one (tags, rows or
@@ -34,7 +35,7 @@ function Reader({ id, songs, meta, onBack }) {
   useEffect(() => {
     let live = true;
     setSong(undefined);
-    getSongOffline(id).then((row) => live && setSong(row ?? null)).catch(() => live && setSong(null));
+    getSongOffline(id).then((row) => { if (live) setSong(row ?? null); }).catch(() => live && setSong(null));
     try { sessionStorage.setItem('chordy.last', String(id)); } catch {}
     return () => { live = false; };
   }, [id]);
@@ -49,6 +50,7 @@ function Reader({ id, songs, meta, onBack }) {
       </Page>
     );
   }
+  perfEnd('Open a song');
   // The very same song page as online, fed from the device. What needs the server is switched off.
   return (
     <Suspense fallback={null}>
@@ -69,6 +71,8 @@ function Reader({ id, songs, meta, onBack }) {
 export function OfflineSongs() {
   const [data, setData] = useState(null);
   const [openId, setOpenId] = useState(null);
+  // The first screen counts from the moment the page began to load.
+  useEffect(() => { perfStart('Start (page load to list)', 0); }, []);
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 
   useEffect(() => {
@@ -81,11 +85,44 @@ export function OfflineSongs() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  useEffect(() => { if (data && openId == null) { perfEnd('Start (page load to list)'); perfEnd('Back to the list'); } }, [data, openId]);
+
+  const open = (id) => { perfStart('Open a song'); window.history.pushState(null, '', `/songs/${id}`); setOpenId(id); window.scrollTo({ top: 0 }); };
+  const back = () => { perfStart('Back to the list'); window.history.pushState(null, '', '/'); setOpenId(null); };
+
+  // Moving between the list and the songs happens here, in the page: with no server, going through the
+  // router means a request that fails and then loads the whole page again, which is slow on a tablet.
+  // A tap on a link to /songs/123 or to / is taken before the router sees it, and the song page's own
+  // moves (previous and next song, Backspace) ask first through an event.
+  useEffect(() => {
+    const onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      const href = link?.getAttribute('href');
+      if (!href || link.target === '_blank') return;
+      const at = /^\/songs\/(\d+)$/.exec(href);
+      if (!at && href !== '/') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (at) open(Number(at[1])); else back();
+    };
+    const onNavigate = (event) => {
+      const href = String(event.detail?.href ?? '');
+      const at = /^\/songs\/(\d+)$/.exec(href);
+      if (!at && href !== '/') return;
+      event.preventDefault();
+      if (at) open(Number(at[1])); else back();
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('chordy:navigate', onNavigate);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('chordy:navigate', onNavigate);
+    };
+  });
+
   if (data === null) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   const { songs, meta } = data;
-
-  const open = (id) => { window.history.pushState(null, '', `/songs/${id}`); setOpenId(id); };
-  const back = () => { window.history.pushState(null, '', '/'); setOpenId(null); };
 
   if (openId != null) return <Reader id={openId} songs={songs} meta={meta} onBack={back} />;
 

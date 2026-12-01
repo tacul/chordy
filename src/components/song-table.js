@@ -25,6 +25,7 @@ function Cell({ column, song, hydrated, selecting }) {
       return (
         <Link
           href={`/songs/${song.id}`}
+          prefetch={false}
           // The link covers the whole row, so any part of it opens the song.
           className="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
         >
@@ -164,7 +165,7 @@ export function CompactRows({ songs, selecting, picked, onToggle, last = null })
             {selecting ? (
               <button type="button" role="checkbox" aria-checked={selected} onClick={() => onToggle(song.id)} className={cls}>{inner}</button>
             ) : (
-              <Link href={`/songs/${song.id}`} className={cls}>{inner}</Link>
+              <Link href={`/songs/${song.id}`} prefetch={false} className={cls}>{inner}</Link>
             )}
           </li>
         );

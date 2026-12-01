@@ -22,7 +22,7 @@ export function ArtistLink({ artist, nested = false, disabled = false, className
   const style = cn('underline-offset-2 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:underline focus-visible:outline-none', className);
   if (!nested) {
     return (
-      <Link href={artistHref(name)} title={title} className={style}>
+      <Link href={artistHref(name)} prefetch={false} title={title} className={style}>
         {label}
       </Link>
     );

@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Offline navigation no longer reloads the whole page on every tap: a tap on a song, the back arrow, or the song page's own moves are handled inside the page (a lost listener had made each one fail a router request and reload everything, which took a minute on a slow tablet). Song links no longer prefetch, "back" no longer asks the router to refresh when offline, and Settings → Offline has "Check this device's speed" plus the last screen timings.
 - Opening a song is much lighter on phones and tablets: titles sort with one shared `Intl.Collator` instead of `localeCompare` with options (a new collator per comparison, about 45,000 per song opened), the "recent songs" list no longer sorts the whole library, and the two search indexes (library, Songs drawer) are built when something is first typed.
 - Offline fix: the service worker read the escaped chunk names of the reader page wrongly (a trailing backslash), so some script files were never saved and the page could not start with no connection. It now saves every file the reader and its styles name; Settings → Offline checks them all (and fetches what is missing); with nothing saved the worker answers with a plain explanation instead of the browser error.
 - Offline, a song opens in the real song page (same toolbar, Normal/Fit, notation, play bar, metronome, chord diagrams) fed from the device copy; what needs the server (edit, favourite, saving key/speed) is switched off. `SongSheet` takes an `offline` prop.

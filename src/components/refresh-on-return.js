@@ -15,9 +15,10 @@ export function RefreshOnReturn() {
 
   useEffect(() => {
     // After Next has handled the same event and put the page back, so the refresh is for it.
-    const onBackOrForward = () => setTimeout(() => router.refresh(), 0);
+    // With no connection a refresh cannot succeed, and Next answers a failed one by loading the whole page again.
+    const onBackOrForward = () => { if (navigator.onLine !== false) setTimeout(() => router.refresh(), 0); };
     const onShow = (event) => {
-      if (event.persisted) router.refresh();
+      if (event.persisted && navigator.onLine !== false) router.refresh();
     };
 
     window.addEventListener('popstate', onBackOrForward);

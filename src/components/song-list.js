@@ -116,6 +116,7 @@ function Continue({ song }) {
   return (
     <Link
       href={`/songs/${song.id}`}
+      prefetch={false}
       className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent"
     >
       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">

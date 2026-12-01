@@ -5,6 +5,8 @@ import { CheckCircle2, CircleAlert, CircleDashed, LoaderCircle } from 'lucide-re
 import { Button } from '@/components/ui/button';
 import { getOfflineMeta } from '@/lib/offline-store';
 import { offlineHealth } from '@/lib/offline-health';
+import { benchmark } from '@/lib/offline-bench';
+import { perfLog } from '@/lib/perf-log';
 import { offlineScope, removeOfflineLibrary, setOfflineScope, syncOffline } from '@/lib/offline-sync';
 
 const OPTIONS = [
@@ -21,6 +23,14 @@ export function OfflineSettings() {
   const [meta, setMeta] = useState(null);
   const [state, setState] = useState({ busy: false, message: null });
   const [health, setHealth] = useState(null);
+  const [bench, setBench] = useState(null);
+  const [log, setLog] = useState([]);
+  useEffect(() => { setLog(perfLog()); }, []);
+  const measure = async () => {
+    setBench('running');
+    try { setBench(await benchmark()); } catch { setBench([]); }
+    setLog(perfLog());
+  };
 
   const refresh = useCallback(async () => {
     await getOfflineMeta().then(setMeta).catch(() => setMeta(null));
@@ -105,6 +115,22 @@ export function OfflineSettings() {
           Sync now
         </Button>
       ) : null}
+      <div className="space-y-2 border-t border-border pt-3">
+        <p className="text-sm text-muted-foreground">If the app feels slow on this device, this times the steps of opening a song here.</p>
+        <Button type="button" variant="outline" className="h-10 rounded-lg" disabled={bench === 'running'} onClick={measure}>
+          {bench === 'running' ? <LoaderCircle className="size-4 animate-spin" /> : null}
+          Check this device’s speed
+        </Button>
+        {Array.isArray(bench) && bench.length > 0 ? (
+          <table className="w-full text-sm"><tbody>{bench.map(([label, ms]) => (<tr key={label} className="border-t border-border"><td className="py-1 pr-2 text-muted-foreground">{label}</td><td className="py-1 text-right font-mono tabular-nums">{ms} ms</td></tr>))}</tbody></table>
+        ) : null}
+        {log.length > 0 ? (
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">Last screens opened here (tap to painted)</p>
+            <table className="w-full text-sm"><tbody>{log.map((e) => (<tr key={e.at} className="border-t border-border"><td className="py-1 pr-2 text-muted-foreground">{e.label}</td><td className="py-1 text-right font-mono tabular-nums">{e.ms} ms</td></tr>))}</tbody></table>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
