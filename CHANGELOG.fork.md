@@ -56,3 +56,4 @@
 - Song sections are collapsible: tap a section title (chevron) to fold it to its title; in Fit view the text re-fits to the freed space. Folds are per visit (reset on another song/edit).
 - Folded sections are remembered per user and song (account setting ui.folds via /api/folds; also kept in this browser for offline; a changed sheet starts unfolded).
 - Fit view: the column width ignores folded sections, so folding a wide section (a tab riff) lets the text grow.
+- Fit view: a tab wider than the lyrics is drawn smaller (down to 60%) so it no longer sets the column width for the whole song.

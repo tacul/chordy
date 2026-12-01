@@ -26,18 +26,23 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
   const [layout, setLayout] = useState(null);
   const [resizeTick, setResizeTick] = useState(0);
 
-  // Column width follows the longest line still showing: a folded section (a wide tab, say) no
-  // longer holds the columns open.
-  const longest = useMemo(() => {
+  // Column width follows the longest line still showing: a folded section no longer holds the
+  // columns open, and a tab much wider than the lyrics is drawn smaller (down to 60%) instead of
+  // making every column that wide.
+  const { longest, tabScale } = useMemo(() => {
     let widest = 20;
+    let widestTab = 0;
     let hidden = false;
     tokenizeSheet(body).forEach((line, index) => {
       if (line.type === 'section') hidden = Boolean(collapsed?.has(index));
       else if (line.type === 'end') hidden = false;
       else if (hidden) return;
-      widest = Math.max(widest, line.text.replace(/\s+$/, '').length);
+      const length = line.text.replace(/\s+$/, '').length;
+      if (line.type === 'tab') widestTab = Math.max(widestTab, length);
+      else widest = Math.max(widest, length);
     });
-    return widest + 2;
+    const tabScale = widestTab > widest ? Math.max(0.6, widest / widestTab) : 1;
+    return { longest: Math.max(widest, widestTab * tabScale) + 2, tabScale };
   }, [body, collapsed]);
   const charEm = 0.6;
   const gapEm = 2.5;
@@ -161,6 +166,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
           onChord={onChord}
           sheetRef={sheet}
           sheetStyle={sheetStyle}
+          tabScale={tabScale}
           collapsed={collapsed}
           onToggleSection={onToggleSection}
         />

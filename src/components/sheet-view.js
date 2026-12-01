@@ -117,6 +117,8 @@ export function SheetView({
   // Sections (by line index) folded to just their title, and the tap that folds/unfolds one.
   collapsed = null,
   onToggleSection = null,
+  // Fit view: tabs wider than the lyrics are drawn smaller so they do not set the column width.
+  tabScale = 1,
 }) {
   const [chord, setChord] = useState(null);
   const select = onChord ?? setChord;
@@ -189,7 +191,11 @@ export function SheetView({
 
     if (line.type === 'tab') {
       if (showChords) {
-        rendered.push(<div key={index} className={cn('text-muted-foreground', KEEP_SPACING)}>{line.text}</div>);
+        rendered.push(
+          <div key={index} className={cn('text-muted-foreground', KEEP_SPACING)} style={tabScale < 1 ? { fontSize: `${tabScale}em` } : undefined}>
+            {line.text}
+          </div>,
+        );
       }
       continue;
     }
