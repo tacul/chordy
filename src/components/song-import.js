@@ -30,7 +30,7 @@ function expandTabs(text) {
 // Archivos y direcciones: los convierte el importador del servidor (/api/import).
 const ACCEPT = '.docx,.doc,.txt,.text,.cho,.chopro,.chordpro,.crd,.pro,.pdf,.html,.htm,.mht,.mhtml,.rtf,.url,.tab';
 
-// Subir carpeta: se mandan solo los archivos que el importador puede leer, en tandas que respetan
+// Upload a folder: se mandan solo los archivos que el importador puede leer, en tandas que respetan
 // los limites del servidor (50 archivos, 15 MB c/u, 100 MB por pedido). Los de una misma carpeta
 // quedan juntos en la tanda, porque el importador agrupa las copias de una cancion dentro de un pedido.
 const EXTENSIONS = new Set(ACCEPT.split(',').map((e) => e.trim().toLowerCase()));
@@ -76,7 +76,7 @@ async function callBatches(batches, { mode, tag, onProgress }) {
     try {
       data = await callImport({ files, mode, tag });
     } catch (e) {
-      throw new Error(`Tanda ${i + 1} de ${batches.length}: ${e.message}`);
+      throw new Error(`Batch ${i + 1} of ${batches.length}: ${e.message}`);
     }
     total.songs.push(...data.songs);
     total.skipped.push(...data.skipped);
@@ -117,7 +117,7 @@ function BatchReview({ batches, result, ignored, onCancel }) {
     setBusy(true);
     setError(null);
     try {
-      setSaved(await callBatches(batches, { mode: 'save', tag, onProgress: (i, n) => setProgress(n > 1 ? `Tanda ${i} de ${n}` : null) }));
+      setSaved(await callBatches(batches, { mode: 'save', tag, onProgress: (i, n) => setProgress(n > 1 ? `Batch ${i} of ${n}` : null) }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -132,7 +132,7 @@ function BatchReview({ batches, result, ignored, onCancel }) {
         {saved ? null : (
           <Button type="button" className="h-10 rounded-xl px-5" disabled={busy || toImport.length === 0} onClick={save}>
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
-            {busy ? `Guardando… ${progress ?? ''}` : `Guardar ${toImport.length} ${toImport.length === 1 ? 'cancion' : 'canciones'}`}
+            {busy ? `Saving… ${progress ?? ''}` : `Save ${toImport.length} ${toImport.length === 1 ? 'song' : 'songs'}`}
           </Button>
         )}
       </PageBar>
@@ -180,10 +180,10 @@ function BatchReview({ batches, result, ignored, onCancel }) {
 
       {existing.length + dups.length + shown.skipped.length ? (
         <details className="rounded-xl border border-border p-3 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Lo que no se importa</summary>
+          <summary className="cursor-pointer text-muted-foreground">Not imported</summary>
           <ul className="mt-2 space-y-1">
-            {existing.map((s, i) => <li key={`e${i}`}><b>{s.title}</b>: ya esta en Chordy+ ({s.label})</li>)}
-            {dups.map((s, i) => <li key={`d${i}`}><b>{s.title}</b>: copia de {s.dupOf}</li>)}
+            {existing.map((s, i) => <li key={`e${i}`}><b>{s.title}</b>: already in Chordy+ ({s.label})</li>)}
+            {dups.map((s, i) => <li key={`d${i}`}><b>{s.title}</b>: copy of {s.dupOf}</li>)}
             {shown.skipped.map((s, i) => <li key={`s${i}`}><b>{s.label}</b>: {s.reason}</li>)}
           </ul>
         </details>
@@ -213,11 +213,11 @@ export function SongImport({ allTags, shapes }) {
   const openOne = (result) => {
     const song = result.songs.find((s) => s.action === 'importar') ?? result.songs[0];
     if (!song) {
-      setError(result.skipped[0] ? `No se pudo importar: ${result.skipped[0].reason}.` : 'No se encontro ninguna cancion.');
+      setError(result.skipped[0] ? `Could not import: ${result.skipped[0].reason}.` : 'No song was found.');
       return;
     }
     const warnings = [...song.warnings];
-    if (song.action === 'ya existe') warnings.unshift('Ya tenes una cancion con este titulo y artista.');
+    if (song.action === 'ya existe') warnings.unshift('You already have a song with this title and artist.');
     setImported({
       converted: { origin: song.origin, warnings },
       initial: {
@@ -261,13 +261,13 @@ export function SongImport({ allTags, shapes }) {
     if (list.length === 0) return;
     const plan = planFolder(list);
     if (plan.count === 0) {
-      setError('La carpeta no tiene archivos que se puedan importar (Word, PDF, texto, ChordPro, paginas guardadas o accesos directos).');
+      setError('The folder has no files that can be imported (Word, PDF, text, ChordPro, saved pages or shortcuts).');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const result = await callBatches(plan.batches, { mode: 'preview', tag: '', onProgress: (i, n) => setProgress(`Leyendo tanda ${i} de ${n}`) });
+      const result = await callBatches(plan.batches, { mode: 'preview', tag: '', onProgress: (i, n) => setProgress(`Reading batch ${i} of ${n}`) });
       setBatch({ batches: plan.batches, result, ignored: plan.ignored });
     } catch (e) {
       setError(e.message);
@@ -339,20 +339,20 @@ export function SongImport({ allTags, shapes }) {
           <input ref={fileInput} type="file" multiple accept={ACCEPT} className="hidden" onChange={fromFiles} />
           <Button type="button" variant="outline" className="h-10 rounded-xl" disabled={busy} onClick={() => fileInput.current?.click()}>
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : <FileUp className="size-4" />}
-            Subir archivos
+            Upload files
           </Button>
           <input ref={folderInput} type="file" multiple webkitdirectory="" className="hidden" onChange={fromFolder} />
           <Button type="button" variant="outline" className="h-10 rounded-xl" disabled={busy} onClick={() => folderInput.current?.click()}>
             <FolderUp className="size-4" />
-            Subir carpeta
+            Upload a folder
           </Button>
           <Button type="button" variant="outline" className="h-10 rounded-xl" disabled={busy} onClick={() => setShowUrl((v) => !v)}>
             <Link2 className="size-4" />
-            Desde una URL
+            From a URL
           </Button>
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
-          Word, PDF, texto, ChordPro, paginas guardadas o accesos directos. «Subir carpeta» recorre tambien las subcarpetas. Uno se abre para revisarlo; varios se muestran en una lista antes de guardar.
+          Word, PDF, text, ChordPro, saved pages or shortcuts. “Upload a folder” also goes through its subfolders. One song opens for review; several are listed before saving.
         </p>
 
         {showUrl ? (

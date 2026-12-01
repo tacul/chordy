@@ -226,7 +226,7 @@ export function SongEditor({ initial, allTags, converted, shapes, prefs }) {
                 </>
               ) : (
                 <span>
-                  Importado desde {converted.origin}. Revisalo antes de crear la cancion.
+                  Imported from {converted.origin}. Check it before you create the song.
                   {converted.warnings?.length ? (
                     <span className="mt-1 block text-muted-foreground">{converted.warnings.join("; ")}</span>
                   ) : null}
@@ -277,9 +277,9 @@ export function SongEditor({ initial, allTags, converted, shapes, prefs }) {
             <Field label="Listen link" value={fields.mediaUrl} onChange={set('mediaUrl')} type="url" placeholder="https://" />
             <Field label="Tutorial link" value={fields.tutorialUrl} onChange={set('tutorialUrl')} type="url" placeholder="https://" />
             <div className="grid grid-cols-3 gap-3 sm:col-span-2 sm:max-w-md">
-              <Field label="País" value={fields.country} onChange={set('country')} maxLength={2} placeholder="AR" hint="código" autoComplete="off" />
-              <Field label="Idioma" value={fields.language} onChange={set('language')} maxLength={3} placeholder="es" hint="código" autoComplete="off" />
-              <Field label="Año" value={fields.year} onChange={set('year')} inputMode="numeric" maxLength={4} placeholder="1985" />
+              <Field label="Country" value={fields.country} onChange={set('country')} maxLength={2} placeholder="AR" hint="code" autoComplete="off" />
+              <Field label="Language" value={fields.language} onChange={set('language')} maxLength={3} placeholder="es" hint="code" autoComplete="off" />
+              <Field label="Year" value={fields.year} onChange={set('year')} inputMode="numeric" maxLength={4} placeholder="1985" />
             </div>
           </div>
 

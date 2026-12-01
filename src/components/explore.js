@@ -11,7 +11,7 @@ import { useStoredChoice } from '@/lib/hooks';
 
 const regions = new Intl.DisplayNames(['es'], { type: 'region' });
 const languages = new Intl.DisplayNames(['es'], { type: 'language' });
-const NONE = 'Sin dato';
+const NONE = 'Not set';
 
 function safeName(fn, code) {
   try {
@@ -29,27 +29,27 @@ const fold = (s) =>
     .toLowerCase();
 
 const VIEWS = {
-  artist: { label: 'Artista', key: (s) => (s.artist && s.artist !== 'Unknown' ? s.artist : NONE) },
-  country: { label: 'País', key: (s) => (s.country ? safeName(regions, s.country) : NONE) },
-  language: { label: 'Idioma', key: (s) => (s.language ? safeName(languages, s.language).replace(/^./, (c) => c.toUpperCase()) : NONE) },
-  year: { label: 'Año', key: (s) => (s.year ? `${Math.floor(s.year / 10) * 10}s` : NONE) },
+  artist: { label: 'Artist', key: (s) => (s.artist && s.artist !== 'Unknown' ? s.artist : NONE) },
+  country: { label: 'Country', key: (s) => (s.country ? safeName(regions, s.country) : NONE) },
+  language: { label: 'Language', key: (s) => (s.language ? safeName(languages, s.language).replace(/^./, (c) => c.toUpperCase()) : NONE) },
+  year: { label: 'Year', key: (s) => (s.year ? `${Math.floor(s.year / 10) * 10}s` : NONE) },
 };
 
 const GROUP_SORTS = {
-  count: { label: 'Más canciones', fn: (a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name, 'es') },
+  count: { label: 'Most songs', fn: (a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name, 'es') },
   az: { label: 'A → Z', fn: (a, b) => a.name.localeCompare(b.name, 'es') },
   za: { label: 'Z → A', fn: (a, b) => b.name.localeCompare(a.name, 'es') },
 };
 const YEAR_SORTS = {
-  old: { label: 'Más antiguas primero', fn: (a, b) => a.name.localeCompare(b.name) },
-  new: { label: 'Más recientes primero', fn: (a, b) => b.name.localeCompare(a.name) },
+  old: { label: 'Oldest first', fn: (a, b) => a.name.localeCompare(b.name) },
+  new: { label: 'Newest first', fn: (a, b) => b.name.localeCompare(a.name) },
   count: GROUP_SORTS.count,
 };
 const SONG_SORTS = {
-  title: { label: 'Título', fn: (a, b) => a.title.localeCompare(b.title, 'es') },
-  year: { label: 'Año', fn: (a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, 'es') },
-  recent: { label: 'Agregadas recientemente', fn: (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) },
-  artist: { label: 'Artista', fn: (a, b) => fold(a.artist).localeCompare(fold(b.artist), 'es') || a.title.localeCompare(b.title, 'es') },
+  title: { label: 'Title', fn: (a, b) => a.title.localeCompare(b.title, 'es') },
+  year: { label: 'Year', fn: (a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title, 'es') },
+  recent: { label: 'Recently added', fn: (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) },
+  artist: { label: 'Artist', fn: (a, b) => fold(a.artist).localeCompare(fold(b.artist), 'es') || a.title.localeCompare(b.title, 'es') },
 };
 
 const selectClass =
@@ -89,7 +89,7 @@ export function Explore({ songs }) {
         .filter((g) => g.items.length);
     }
     for (const g of list) g.items = tableSort ? sortSongs(g.items, tableSort) : [...g.items].sort(SONG_SORTS[songSort]?.fn ?? SONG_SORTS.title.fn);
-    // "Sin dato" siempre al final.
+    // "Not set" always al final.
     list.sort((a, b) => (a.name === NONE) - (b.name === NONE) || sorts[groupSort].fn(a, b));
     return list;
   }, [songs, view, q, groupSort, songSort, sorts, tableSort]);
@@ -112,9 +112,9 @@ export function Explore({ songs }) {
       <PageBar>
         <BackLink href="/" label="Songs" className="mr-auto" />
       </PageBar>
-      <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">Explorar</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight">Explore</h1>
 
-      <div role="tablist" aria-label="Agrupar por" className="flex gap-1 rounded-xl bg-secondary p-1">
+      <div role="tablist" aria-label="Group by" className="flex gap-1 rounded-xl bg-secondary p-1">
         {Object.entries(VIEWS).map(([id, v]) => (
           <button
             key={id}
@@ -144,12 +144,12 @@ export function Explore({ songs }) {
             setQuery(e.target.value);
             setOpen(new Set());
           }}
-          placeholder={`Buscar ${VIEWS[view].label.toLowerCase()}, canción o artista`}
-          aria-label="Buscar"
+          placeholder={`Search ${VIEWS[view].label.toLowerCase()}, song or artist`}
+          aria-label="Search"
           className="h-11 w-full rounded-xl border border-input bg-card pr-10 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
         {query ? (
-          <button type="button" aria-label="Borrar búsqueda" onClick={() => setQuery('')} className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
+          <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground">
             <X className="size-4" />
           </button>
         ) : null}
@@ -157,7 +157,7 @@ export function Explore({ songs }) {
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          Grupos
+          Groups
           <select value={groupSort} onChange={(e) => setGroupSort(e.target.value)} className={selectClass}>
             {Object.entries(sorts).map(([id, s]) => (
               <option key={id} value={id}>{s.label}</option>
@@ -165,7 +165,7 @@ export function Explore({ songs }) {
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          Canciones
+          Songs
           <select value={songSort} onChange={(e) => { setSongSort(e.target.value); setTableSort(null); }} className={selectClass}>
             {Object.entries(SONG_SORTS).map(([id, s]) => (
               <option key={id} value={id}>{s.label}</option>
@@ -175,11 +175,11 @@ export function Explore({ songs }) {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        {groups.filter((g) => g.name !== NONE).length} grupos · {total} canciones{q ? ` que coinciden con “${query.trim()}”` : ''}
+        {groups.filter((g) => g.name !== NONE).length} groups · {total} songs{q ? ` matching “${query.trim()}”` : ''}
       </p>
 
       {groups.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nada coincide con la búsqueda.</p>
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Nothing matches the search.</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {groups.map((g) => (

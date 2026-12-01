@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 // name; on a phone, or on a song page where the header is full of the song's own controls, they
 // shrink to the icon.
 const ITEMS = [
-  ['/explore', 'Explorar', Compass],
+  ['/explore', 'Explore', Compass],
   ['/setlists', 'Setlists', ListMusic],
 ];
 

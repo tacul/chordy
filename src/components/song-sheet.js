@@ -4,7 +4,7 @@ import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ChevronDown, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Minimize2, ScrollText, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
 import { SongActions } from '@/components/song-actions';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
@@ -235,7 +235,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-2.5 text-xs font-medium shadow-xs hover:bg-accent"
     >
       <ListMusic className="size-4" />
-      Songs
+      <span className="max-sm:sr-only">Songs</span>
     </button>
   );
   const sizeControl = (
@@ -355,9 +355,9 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const layoutControl = (
     <div role="radiogroup" aria-label="Sheet view" className="flex shrink-0 rounded-lg bg-secondary p-0.5 text-xs">
       {[
-        ['normal', 'Normal', 'Scroll through the sheet'],
-        ['fit', 'Fit', 'Fit the whole sheet to the screen'],
-      ].map(([id, label, hint]) => (
+        ['normal', 'Normal', 'Scroll through the sheet', ScrollText],
+        ['fit', 'Fit', 'Fit the whole sheet to the screen', Minimize2],
+      ].map(([id, label, hint, Icon]) => (
         <button
           key={id}
           type="button"
@@ -368,9 +368,11 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
             setLayout(id);
             if (id === 'fit') window.scrollTo({ top: 0 });
           }}
-          className={cn('h-7 rounded-md px-2.5', layout === id ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+          aria-label={label}
+          className={cn('h-7 rounded-md px-2.5 max-sm:grid max-sm:w-8 max-sm:place-items-center max-sm:px-0', layout === id ? 'bg-background font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}
         >
-          {label}
+          <Icon className="size-4 sm:hidden" aria-hidden />
+          <span className="max-sm:hidden">{label}</span>
         </button>
       ))}
     </div>

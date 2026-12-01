@@ -2,7 +2,7 @@ import { requireUserId } from '@/lib/session';
 import { listSongs } from '@/lib/songs';
 import { Explore } from '@/components/explore';
 
-export const metadata = { title: 'Explorar' };
+export const metadata = { title: 'Explore' };
 export const dynamic = 'force-dynamic';
 
 export default async function ExplorePage() {
