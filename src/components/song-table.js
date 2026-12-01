@@ -69,7 +69,7 @@ const WIDTH = { fav: "w-7", key: "w-12", capo: 'w-14', year: 'w-16', language: '
  * The library as a table: a line per song, any column to sort by with a click on its heading (a
  * second click turns it round). Which columns show is the reader's choice, kept in the browser.
  */
-export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false, last = null }) {
+export function SongTable({ songs, columns, columnPicker = null, sort, onSort, hydrated, selecting = false, picked = new Set(), onToggle, embedded = false, last = null }) {
   // Embedded, the table sits inside a page's own column (a group in Explore) instead of breaking out of it.
   const top = embedded ? '' : 'sticky top-(--header-offset) z-20 transition-[top]';
   return (
@@ -102,6 +102,7 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = 
                 </th>
               );
             })}
+            {columnPicker ? <th className={cn(top, 'w-9 border-b border-border bg-card p-0')}>{columnPicker}</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -126,6 +127,7 @@ export function SongTable({ songs, columns, sort, onSort, hydrated, selecting = 
                     {selecting && column === 'title' ? <span className="block truncate font-medium">{song.title}</span> : <Cell column={column} song={song} hydrated={hydrated} selecting={selecting} />}
                   </td>
                 ))}
+                {columnPicker ? <td /> : null}
               </tr>
             );
           })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -23,6 +23,7 @@ import { CompactRows, SongTable } from '@/components/song-table';
 import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, nextSort, sortSongs } from '@/lib/table-sort';
 import { artistOf } from '@/lib/display';
 import { useHydrated, useStoredChoice } from '@/lib/hooks';
+import { saveListPrefs } from '@/app/songs/actions';
 import { tagColor, tagColorSelected } from '@/lib/tag-color';
 import { cn } from '@/lib/utils';
 
@@ -115,14 +116,15 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs, showContinue = false }) {
+export function SongList({ songs, showContinue = false, saved = null }) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useStoredChoice('chordy.sort', 'recent', SORT_KEYS);
+  const [sort, setSort] = useStoredChoice('chordy.sort', saved?.sort ?? 'recent', SORT_KEYS);
   // How the library is drawn: the roomy rows, one short line per song, or a table with columns.
-  const [view, setView] = useStoredChoice('chordy.list.view', 'rows', ['rows', 'compact', 'table']);
+  const [view, setView] = useStoredChoice('chordy.list.view', saved?.view ?? 'rows', ['rows', 'compact', 'table']);
   // Only the table uses these, and it is never part of the server render, so reading them at the
   // first render on the client cannot disagree with the server's.
   const [columns, setColumns] = useState(() => {
+    if (Array.isArray(saved?.columns)) return cleanColumns(saved.columns);
     try {
       const saved = JSON.parse(localStorage.getItem('chordy.list.columns') ?? 'null');
       return Array.isArray(saved) ? cleanColumns(saved) : DEFAULT_COLUMNS;
@@ -160,7 +162,7 @@ export function SongList({ songs, showContinue = false }) {
   const favourites = songs.filter((song) => song.favourite).length;
   // The chip that is on outlives the page while the app is open (see `remembered`); one that no
   // longer applies, such as a tag since removed, reads as All.
-  const [chosen, choose] = useState(() => remembered);
+  const [chosen, choose] = useState(() => remembered ?? saved?.tag ?? null);
   // `?artist=` narrows the library to one artist's songs: what a click on a name leads to. Their
   // page shows every song, so the tag filter is set aside there, and kept for the way back.
   const params = useSearchParams();
@@ -170,7 +172,53 @@ export function SongList({ songs, showContinue = false }) {
     remembered = next;
     choose(next);
   };
+  const columnPicker = (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-8 rounded-none text-muted-foreground" aria-label="Columns" title="Choose the columns">
+              <Columns3 className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52 rounded-xl">
+            <DropdownMenuLabel>Columns</DropdownMenuLabel>
+            {COLUMN_KEYS.map((key) => (
+              <DropdownMenuCheckboxItem
+                key={key}
+                checked={columns.includes(key)}
+                disabled={key === 'title'}
+                onSelect={(event) => event.preventDefault()}
+                onCheckedChange={(on) => pickColumns(on ? [...columns, key] : columns.filter((c) => c !== key))}
+                className="min-h-10"
+              >
+                {COLUMNS[key].label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+  );
   const toggle = (next) => setShelf(shelf === next ? null : next);
+
+  // The layout (sort, view, columns, tag) is kept on the account, not only in this browser: an
+  // installed app keeps its own storage, and it is sometimes cleared. The account's copy wins.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (saved?.sort && SORT_KEYS.includes(saved.sort)) setSort(saved.sort);
+    if (['rows', 'compact', 'table'].includes(saved?.view)) setView(saved.view);
+    setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lastSaved = useRef(JSON.stringify({ sort: saved?.sort ?? null, view: saved?.view ?? null, columns: saved?.columns ?? null, tag: saved?.tag ?? null }));
+  useEffect(() => {
+    if (!ready) return undefined;
+    const payload = { sort, view, columns, tag: chosen };
+    const text = JSON.stringify(payload);
+    if (text === lastSaved.current) return undefined;
+    const timer = setTimeout(() => {
+      lastSaved.current = text;
+      saveListPrefs(payload).catch(() => { lastSaved.current = ''; });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [ready, sort, view, columns, chosen]);
   const recent = useMemo(
     () => songs.filter((song) => song.viewedAt).sort((a, b) => b.viewedAt - a.viewedAt)[0] ?? null,
     [songs],
@@ -306,30 +354,6 @@ export function SongList({ songs, showContinue = false }) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {view === 'table' ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="icon" className="size-11 rounded-xl" aria-label="Columns" title="Columns">
-                <Columns3 className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 rounded-xl">
-              <DropdownMenuLabel>Columns</DropdownMenuLabel>
-              {COLUMN_KEYS.map((key) => (
-                <DropdownMenuCheckboxItem
-                  key={key}
-                  checked={columns.includes(key)}
-                  disabled={key === 'title'}
-                  onSelect={(event) => event.preventDefault()}
-                  onCheckedChange={(on) => pickColumns(on ? [...columns, key] : columns.filter((c) => c !== key))}
-                  className="min-h-10"
-                >
-                  {COLUMNS[key].label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -407,6 +431,7 @@ export function SongList({ songs, showContinue = false }) {
           <SongTable
             songs={results}
             columns={columns}
+            columnPicker={columnPicker}
             sort={tableSort}
             onSort={(column) => setTableSort((current) => nextSort(current, column))}
             hydrated={hydrated}

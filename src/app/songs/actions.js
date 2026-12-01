@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
 import { createSong, updateSong, deleteSong, findDuplicate, bulkUpdateSongs, deleteSongs } from '@/lib/songs';
 import { normaliseKey } from '@/lib/song-key';
+import { saveSettings } from '@/lib/settings';
 
 function clean(value) {
   const trimmed = (value ?? '').trim();
@@ -14,6 +15,19 @@ function clean(value) {
 function number(value) {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** The library's sort, view, table columns and chosen tag, remembered for this account. */
+export async function saveListPrefs(prefs) {
+  const userId = await requireUserId();
+  const word = (v, max) => (typeof v === 'string' && v.length <= max ? v : null);
+  const clean = {
+    sort: word(prefs?.sort, 20),
+    view: word(prefs?.view, 20),
+    columns: Array.isArray(prefs?.columns) ? prefs.columns.map((c) => word(c, 20)).filter(Boolean).slice(0, 14) : null,
+    tag: word(prefs?.tag, 60),
+  };
+  saveSettings(userId, { 'ui.list': JSON.stringify(clean) });
 }
 
 export async function saveSong(input) {
@@ -77,7 +91,7 @@ export async function removeSong(id) {
 const MAX_BULK = 2000;
 const tagList = (list) => [...new Set((list ?? []).map((t) => String(t).trim().slice(0, 40)).filter(Boolean))];
 
-/** Edicion masiva: valida y aplica `changes` a las canciones `ids` del usuario. */
+/** Edicion masiva (homelab): valida y aplica `changes` a las canciones `ids` del usuario. */
 export async function bulkEditSongs(ids, input) {
   const userId = await requireUserId();
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_BULK) return { error: 'Choose between 1 and 2000 songs.' };

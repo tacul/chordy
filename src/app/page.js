@@ -14,6 +14,15 @@ import { applyRulesSometimes } from '@/lib/tag-rules';
 // Per-user, or the public landing page for nobody: there is nothing to prerender either way.
 export const dynamic = 'force-dynamic';
 
+function savedLayout(userId) {
+  try {
+    const value = JSON.parse(getSetting(userId, 'ui.list') || 'null');
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function HomePage({ searchParams }) {
   const userId = await currentUserId();
   const query = await searchParams;
@@ -55,7 +64,7 @@ export default async function HomePage({ searchParams }) {
 
         <InstallHint />
 
-        <SongList songs={songs} showContinue={getSetting(userId, 'ui.continue')} />
+        <SongList songs={songs} showContinue={getSetting(userId, 'ui.continue')} saved={savedLayout(userId)} />
       </Page>
       <SiteFooter />
     </div>
