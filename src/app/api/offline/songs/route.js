@@ -16,5 +16,7 @@ export async function GET(request) {
   const scope = url.searchParams.get('scope') === 'favourites' ? 'favourites' : 'all';
   const since = Math.max(0, Number(url.searchParams.get('since')) || 0);
   const data = offlineSongs(userId, { scope, since });
-  return Response.json({ ...data, notation: getSetting(userId, 'ui.notation') }, { headers: { 'Cache-Control': 'no-store' } });
+  let layout = null;
+  try { layout = JSON.parse(getSetting(userId, 'ui.list') || 'null'); } catch {}
+  return Response.json({ ...data, notation: getSetting(userId, 'ui.notation'), layout }, { headers: { 'Cache-Control': 'no-store' } });
 }

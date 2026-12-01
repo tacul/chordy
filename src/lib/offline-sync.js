@@ -7,6 +7,8 @@ export const SCOPE_KEY = 'chordy.offline.scope';
 export const SCOPES = ['all', 'favourites', 'off'];
 const FRESH_MS = 15 * 60 * 1000;
 const FULL_MS = 24 * 60 * 60 * 1000;
+// Bump when what a saved song holds changes: every device then re-reads everything once.
+const FORMAT = 2;
 
 export function offlineScope() {
   try {
@@ -27,7 +29,7 @@ async function once(force) {
   const scope = offlineScope();
   if (scope === 'off' || !navigator.onLine) return null;
   const meta = (await getOfflineMeta()) ?? {};
-  const same = meta.scope === scope;
+  const same = meta.scope === scope && meta.format === FORMAT;
   if (!force && same && meta.syncedAt && Date.now() - meta.syncedAt < FRESH_MS && (await countSongsOffline()) >= (meta.count ?? 0)) return null;
   // Only what changed since last time, except once a day (tags change without touching a song) or after switching scope.
   // A browser that cleared part of the copy has to get all of it again.
@@ -48,6 +50,8 @@ async function once(force) {
     syncedAt: Date.now(),
     count: data.ids.length,
     notation: data.notation,
+    layout: data.layout ?? null,
+    format: FORMAT,
   });
   navigator.storage?.persist?.().catch(() => {});
   // Have the service worker keep the reader page (it is also cached when it installs).

@@ -1,5 +1,5 @@
 // Named after the release
-const CACHE = 'chordy-v3';
+const CACHE = 'chordy-v4';
 
 // Bare paths only. Next serves its own icon conventions under a content hash, so `/icon.svg`
 // and `/apple-icon.png` would never be read back at the URL the page asks for.
@@ -73,7 +73,16 @@ self.addEventListener('fetch', (event) => {
     // opens the songs kept on the device (its address, /songs/123, tells the reader which one).
     const own = url.pathname === '/offline/setlists' || url.pathname === '/offline/songs';
     const fallback = own ? request : '/offline/songs';
-    event.respondWith(fetch(request).catch(() => caches.match(fallback).then((hit) => hit ?? caches.match('/offline'))));
+    // A network that does not answer (a tablet on Wi-Fi with no way to the server) hangs for a long time
+    // rather than failing: give it a few seconds, then open the copy on the device. With no connection
+    // at all, go straight there.
+    const offline = () => caches.match(fallback).then((hit) => hit ?? caches.match('/offline'));
+    if (self.navigator && self.navigator.onLine === false) {
+      event.respondWith(offline());
+    } else {
+      const slow = new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), own ? 15000 : 3500));
+      event.respondWith(Promise.race([fetch(request), slow]).catch(offline));
+    }
     return;
   }
 

@@ -66,9 +66,11 @@ export function offlineSongs(userId, { scope = 'all', since = 0 } = {}) {
   const ids = prepared(`SELECT id FROM songs WHERE user_id = ?${only}`).all(userId).map((r) => r.id);
   const changed = prepared(`SELECT ${SONG_COLUMNS} FROM songs WHERE user_id = ?${only} AND updated_at > ? ORDER BY id`).all(userId, since);
   const tags = groupTags(userId);
+  const viewed = new Map(prepared('SELECT song_id AS id, viewed_at AS at FROM song_views WHERE user_id = ?').all(userId).map((r) => [r.id, r.at]));
   const songs = changed.map((s) => ({
     id: s.id, title: s.title, artist: s.artist, body: s.body, songKey: s.songKey, transpose: s.transpose, capo: s.capo,
     bpm: s.bpm, favourite: s.favourite, country: s.country, language: s.language, year: s.year, updatedAt: s.updatedAt,
+    createdAt: s.createdAt, viewedAt: viewed.get(s.id) ?? null,
     tags: tags.get(s.id) ?? [],
   }));
   return { ids, songs, now: Date.now() };

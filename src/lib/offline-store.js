@@ -2,15 +2,16 @@
 // the song library (everything, or the favourites) that a background sync keeps up to date.
 
 const DB = 'chordy-offline';
-const STORES = ['setlists', 'songs', 'meta'];
+const STORES = ['setlists', 'songs', 'index', 'meta'];
 
 function open() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB, 2);
+    const request = indexedDB.open(DB, 3);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains('setlists')) db.createObjectStore('setlists', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('index')) db.createObjectStore('index', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
     };
     request.onsuccess = () => resolve(request.result);
@@ -49,19 +50,40 @@ export async function downloadSetlist(id) {
 }
 
 // --- Songs
-export const saveSongsOffline = (songs) => run('songs', 'readwrite', (s) => { for (const song of songs) s.put(song); });
-export const countSongsOffline = () => run('songs', 'readonly', (s) => s.count()).then((n) => n ?? 0);
-export const listSongsOffline = () => run('songs', 'readonly', (s) => s.getAll()).then((rows) => rows ?? []);
-export const clearSongsOffline = () => run('songs', 'readwrite', (s) => s.clear());
+// Two stores: `songs` holds the sheets, `index` holds a light record per song (no sheet) so the list
+// opens without reading six megabytes. The sheet is read by id when a song is opened.
+async function runBoth(mode, work) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['songs', 'index'], mode);
+    const result = work(tx.objectStore('songs'), tx.objectStore('index'));
+    tx.oncomplete = () => { db.close(); resolve(result?.result ?? undefined); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onabort = () => { db.close(); reject(tx.error); };
+  });
+}
+
+export const saveSongsOffline = (songs) =>
+  runBoth('readwrite', (full, index) => {
+    for (const song of songs) {
+      full.put(song);
+      const { body, ...light } = song;
+      index.put(light);
+    }
+  });
+export const listSongsOffline = () => run('index', 'readonly', (s) => s.getAll()).then((rows) => rows ?? []);
+export const getSongOffline = (id) => run('songs', 'readonly', (s) => s.get(id));
+export const countSongsOffline = () => run('index', 'readonly', (s) => s.count()).then((n) => n ?? 0);
+export const clearSongsOffline = () => runBoth('readwrite', (full, index) => { full.clear(); index.clear(); });
 
 /** Drops every saved song whose id is not in `keep` (a song deleted, or no longer a favourite). */
 export function pruneSongsOffline(keep) {
-  return run('songs', 'readwrite', (s) => {
-    const cursor = s.openKeyCursor();
+  return runBoth('readwrite', (full, index) => {
+    const cursor = index.openKeyCursor();
     cursor.onsuccess = () => {
       const at = cursor.result;
       if (!at) return;
-      if (!keep.has(at.key)) s.delete(at.key);
+      if (!keep.has(at.key)) { index.delete(at.key); full.delete(at.key); }
       at.continue();
     };
     return cursor;

@@ -132,7 +132,20 @@ function Continue({ song }) {
   );
 }
 
-export function SongList({ songs, showContinue = false, saved = null }) {
+// The layout as this device last had it. With no connection it beats the account's copy, which
+// cannot be refreshed from here.
+const LAYOUT_KEY = 'chordy.list.layout';
+function readLocalLayout() {
+  try {
+    const value = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null');
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function SongList({ songs, showContinue = false, saved: savedProp = null, offline = false }) {
+  const saved = offline ? readLocalLayout() ?? savedProp : savedProp;
   const [query, setQuery] = useState('');
   const [sort, setSort] = useStoredChoice('chordy.sort', latest?.sort ?? saved?.sort ?? 'recent', SORT_KEYS);
   // How the library is drawn: the roomy rows, one short line per song, or a table with columns.
@@ -239,9 +252,10 @@ export function SongList({ songs, showContinue = false, saved = null }) {
     const payload = { sort, view, columns, tag: chosen === FAVOURITES ? FAVOURITES_KEY : chosen, tableSort };
     const text = JSON.stringify(payload);
     latest = payload;
+    try { localStorage.setItem(LAYOUT_KEY, text); } catch {}
     if (text === lastSaved.current) return undefined;
     const send = () => {
-      if (lastSaved.current === text) return;
+      if (lastSaved.current === text || offline) return;
       lastSaved.current = text;
       sendLayout(payload).then((res) => { if (!res.ok) lastSaved.current = ''; }).catch(() => { lastSaved.current = ''; });
     };
@@ -269,7 +283,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   const [lyricHits, setLyricHits] = useState({ q: '', hits: [] });
   const typed = query.trim();
   useEffect(() => {
-    if (typed.length < 4) return undefined;
+    if (typed.length < 4 || offline) return undefined;
     let live = true;
     const timer = setTimeout(() => searchLyricsAction(typed).then((hits) => live && setLyricHits({ q: typed, hits })).catch(() => {}), 350);
     return () => { live = false; clearTimeout(timer); };
@@ -390,6 +404,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
           size="icon"
           className="size-11 rounded-xl"
           aria-label="Select songs"
+          hidden={offline}
           aria-pressed={selecting}
           title={selecting ? 'Stop selecting' : 'Select several songs to edit them together'}
           onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
@@ -531,7 +546,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
       ) : null}
 
       {/* Nothing here matches: ask the chord sites. With something found, it stays one click away. */}
-      {searching && !selecting ? <OnlineSearch query={query} auto={results.length === 0 && !artist} /> : null}
+      {searching && !selecting && !offline ? <OnlineSearch query={query} auto={results.length === 0 && !artist} /> : null}
 
       {scrolled && results.length > 0 ? (
         <Button
@@ -553,6 +568,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
           size="icon"
           className="no-print fixed right-4 bottom-5 z-30 size-12 rounded-full shadow-lg"
           aria-label="Select songs"
+          hidden={offline}
           title="Select several songs to edit or merge them"
           onClick={() => setSelecting(true)}
         >
