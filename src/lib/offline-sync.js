@@ -41,6 +41,10 @@ async function once(force) {
   const response = await fetch(`/api/offline/songs?scope=${scope}&since=${since}`, { cache: 'no-store', credentials: 'same-origin' });
   if (!response.ok) throw new Error('Sync failed.');
   const data = await response.json();
+  // Folds made on other devices reach this one too (the account's copy is the one kept).
+  try {
+    localStorage.setItem('chordy.folds', JSON.stringify(JSON.parse(data.folds || '{}')));
+  } catch {}
   await saveSongsOffline(data.songs);
   await pruneSongsOffline(new Set(data.ids));
   const newest = data.songs.reduce((m, s) => Math.max(m, s.updatedAt ?? 0), since);

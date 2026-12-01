@@ -353,3 +353,15 @@ test('check names: what to propose when the lyric search disagrees with the libr
   assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'Sumo' }, proposal({ confident: false })), null, 'not sure: not flagged');
   assert.equal(names.classifyNames({ title: 'Del mismo barro', artist: 'León Gieco' }, proposal({ confident: true })), null, 'already right');
 });
+
+test('folds: per song, guarded by length, capped', async () => {
+  const { withFolds, foldsOf } = await import('./folds.js');
+  let t = withFolds('', 5, [100, 2, 9]);
+  assert.deepEqual(foldsOf(t, 5), [100, 2, 9]);
+  assert.equal(foldsOf(t, 6), null);
+  t = withFolds(t, 5, null);
+  assert.equal(foldsOf(t, 5), null);
+  for (let i = 1; i <= 320; i += 1) t = withFolds(t, i, [1, 0]);
+  assert.equal(Object.keys(JSON.parse(t)).length, 300);
+  assert.equal(foldsOf('not json', 1), null);
+});

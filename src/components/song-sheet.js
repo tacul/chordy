@@ -77,7 +77,35 @@ function ChordsCard({ chords, shapes, prefs, onOpen }) {
  * the text size; the tutorial and the song's chords, both folded; then the sheet. What is used while
  * playing is in the play bar, and a chord tapped in the sheet opens its shapes.
  */
-export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american', offline = false }) {
+const FOLDS_KEY = 'chordy.folds';
+const unpackFolds = (saved, length) => (Array.isArray(saved) && saved[0] === length ? saved.slice(1) : []);
+const readLocalFolds = () => {
+  try {
+    return JSON.parse(localStorage.getItem(FOLDS_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+};
+const localFolds = (id, length) => unpackFolds(readLocalFolds()[id], length);
+// Kept on the account (so every device agrees) and in this browser (so it also works offline).
+function saveFolds(id, length, indexes, offline) {
+  const value = indexes.length ? [length, ...indexes] : null;
+  try {
+    const all = readLocalFolds();
+    delete all[id];
+    if (value) all[id] = value;
+    localStorage.setItem(FOLDS_KEY, JSON.stringify(all));
+  } catch {}
+  if (offline) return;
+  fetch('/api/folds', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ songId: id, folds: value }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american', folds: savedFolds = null, offline = false }) {
   // Offline, the same page runs from the copy on the device: nothing is sent to the server, and a move
   // to another song is handed to the offline reader (which asks to be told) instead of the router.
   const remote = (call) => (offline ? Promise.resolve() : call());
@@ -104,18 +132,18 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const [capoHint, setCapoHint] = useStoredChoice('chordy.capo.hint', 'on', ['on', 'off']);
   const [fontSize, setFontSize] = useState(null);
   // Sections folded to their title (by line index); a different song or edit starts unfolded.
-  const [collapsed, setCollapsed] = useState(() => new Set());
+  const [collapsed, setCollapsed] = useState(() => new Set(offline ? localFolds(song.id, song.body.length) : unpackFolds(savedFolds, song.body.length)));
   const [collapsedFor, setCollapsedFor] = useState(song.body);
   if (collapsedFor !== song.body) {
     setCollapsedFor(song.body);
     setCollapsed(new Set());
   }
-  const toggleSection = (index) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(index)) next.add(index);
-      return next;
-    });
+  const toggleSection = (index) => {
+    const next = new Set(collapsed);
+    if (!next.delete(index)) next.add(index);
+    setCollapsed(next);
+    saveFolds(song.id, song.body.length, [...next], offline);
+  };
   const [tempo, setTempo] = useState(song.bpm ?? DEFAULT_BPM);
   const [pattern, setPattern] = useState(() => parsePattern(song.metronome) ?? { ...PRESETS[DEFAULT_PRESET] });
   const [speed, setSpeed] = useState(() => initialSpeed(song.scrollSpeed));

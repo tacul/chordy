@@ -18,5 +18,5 @@ export async function GET(request) {
   const data = offlineSongs(userId, { scope, since });
   let layout = null;
   try { layout = JSON.parse(getSetting(userId, 'ui.list') || 'null'); } catch {}
-  return Response.json({ ...data, notation: getSetting(userId, 'ui.notation'), layout }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ ...data, notation: getSetting(userId, 'ui.notation'), layout, folds: getSetting(userId, 'ui.folds') }, { headers: { 'Cache-Control': 'no-store' } });
 }

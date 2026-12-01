@@ -22,6 +22,8 @@ export const SETTINGS = {
   // The library's own layout, kept per account so the installed app and every device start the
   // same: JSON { sort, view, columns, tag }.
   'ui.list': { type: 'text', default: '', max: 1500 },
+  // Folded song sections, per song: JSON { songId: [bodyLength, ...sectionLineIndexes] }, newest last.
+  'ui.folds': { type: 'text', default: '', max: 30000 },
   'trash.days': { type: 'int', default: 30, min: 1, max: 365 },
 };
 

@@ -54,3 +54,4 @@
 - Bulk edit, merge two songs, duplicates finder, Tools menu.
 - `extras/`: importer, systemd units, backup timer.
 - Song sections are collapsible: tap a section title (chevron) to fold it to its title; in Fit view the text re-fits to the freed space. Folds are per visit (reset on another song/edit).
+- Folded sections are remembered per user and song (account setting ui.folds via /api/folds; also kept in this browser for offline; a changed sheet starts unfolded).

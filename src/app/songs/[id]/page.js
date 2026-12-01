@@ -8,6 +8,7 @@ import { chordPrefs } from '@/lib/chord-prefs';
 import { versionsOf } from '@/lib/versions';
 import { itemContext } from '@/lib/setlists';
 import { getSetting } from '@/lib/settings';
+import { foldsOf } from '@/lib/folds';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -43,6 +44,7 @@ export default async function SongPage({ params, searchParams }) {
       prefs={chordPrefs(song.id)}
       songs={songs}
       notation={getSetting(userId, 'ui.notation')}
+      folds={foldsOf(getSetting(userId, 'ui.folds'), song.id)}
       versions={versionsOf(song, songs).map(({ id, title, songKey, capo, createdAt }) => ({ id, title, songKey, capo, createdAt }))}
     />
   );
