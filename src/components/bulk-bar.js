@@ -11,7 +11,7 @@ import { TagPicker } from '@/components/tag-picker';
 import { bulkEditSongs, bulkDeleteSongs } from '@/app/songs/actions';
 import { cn } from '@/lib/utils';
 
-// Edicion masiva. Cada panel arma un `input` para bulkEditSongs; nada se aplica hasta
+// Edicion masiva (homelab). Cada panel arma un `input` para bulkEditSongs; nada se aplica hasta
 // apretar "Apply", y el boton dice cuantas canciones toca.
 
 const PANELS = [
@@ -21,7 +21,7 @@ const PANELS = [
   { id: 'date', label: 'Date added', icon: CalendarDays },
 ];
 
-export function BulkBar({ ids, allTags, onDone, onCancel }) {
+export function BulkBar({ ids, allTags, total = 0, onAll = null, onClear = null, onDone, onCancel }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [panel, setPanel] = useState(null);
@@ -85,6 +85,11 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
             <X className="size-5" />
           </Button>
           <span className="text-sm font-medium tabular-nums">{n} selected</span>
+          {onAll && onClear ? (
+            <Button type="button" variant="ghost" size="sm" className="h-9 rounded-lg px-2 text-xs" onClick={n === total ? onClear : onAll}>
+              {n === total ? 'Clear' : `All ${total}`}
+            </Button>
+          ) : null}
           <div className="ml-auto flex flex-wrap justify-end gap-1.5">
             {PANELS.map(({ id, label, icon: Icon }) => (
               <Button
@@ -104,8 +109,8 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
             <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" disabled={n === 0} onClick={() => setListing(true)} aria-label="Add to setlist" title="Add to a setlist">
               <ListPlus className="size-4" />
             </Button>
-            {n === 2 ? (
-              <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" onClick={() => setMerging(true)} aria-label="Merge" title="Merge these two songs">
+            {n >= 2 && n <= 30 ? (
+              <Button type="button" size="sm" variant="outline" className="h-9 rounded-lg" onClick={() => setMerging(true)} aria-label="Merge" title={`Merge these ${n} songs`}>
                 <GitMerge className="size-4" />
               </Button>
             ) : null}
@@ -175,7 +180,7 @@ export function BulkBar({ ids, allTags, onDone, onCancel }) {
         {message ? <p role="alert" className="text-sm text-destructive">{message}</p> : null}
       </div>
       {listing ? <AddToSetlist songIds={ids} onClose={() => setListing(false)} onDone={() => onDone(n)} /> : null}
-      {merging ? <MergeDialog ids={ids} onClose={() => setMerging(false)} onDone={() => { setMerging(false); onDone(2); }} /> : null}
+      {merging ? <MergeDialog ids={ids} onClose={() => setMerging(false)} onDone={() => { setMerging(false); onDone(n); }} /> : null}
     </div>
   );
 }

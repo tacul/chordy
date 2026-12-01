@@ -2,10 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
-import { findDuplicates, linkAsVersions, linkToBest, loadPair, mergeInto, relation, snapshot } from '@/lib/merge';
+import { findDuplicates, linkAsVersions, linkToBest, loadGroup, loadPair, mergeInto, relation, snapshot } from '@/lib/merge';
 import { getSong } from '@/lib/songs';
 
-// Fusion y deduplicacion. El servidor vuelve a comprobar todo: nada de lo que manda el
+// Fusion y deduplicacion (homelab). El servidor vuelve a comprobar todo: nada de lo que manda el
 // navegador alcanza para borrar una cancion que no sea una copia exacta, salvo "combinar en una".
 
 const ALLOWED = ['title', 'artist', 'songKey', 'capo', 'bpm', 'mediaUrl', 'tutorialUrl', 'country', 'language', 'year', 'createdAt'];
@@ -13,6 +13,32 @@ const ALLOWED = ['title', 'artist', 'songKey', 'capo', 'bpm', 'mediaUrl', 'tutor
 export async function loadMergePair(aId, bId) {
   const userId = await requireUserId();
   return loadPair(userId, aId, bId) ?? { error: 'Those songs are not there any more.' };
+}
+
+export async function loadMergeGroup(ids) {
+  const userId = await requireUserId();
+  return loadGroup(userId, Array.isArray(ids) ? ids : []) ?? { error: 'Those songs are not there any more.' };
+}
+
+/** Fusiona dos o mas canciones. `keep` = id de la hoja que se conserva (modo "combine"). */
+export async function mergeSongs(ids, { mode, picks = {}, tags = [], keep } = {}) {
+  const userId = await requireUserId();
+  const group = loadGroup(userId, Array.isArray(ids) ? ids : []);
+  if (!group) return { error: 'Those songs are not there any more.' };
+  const all = group.songs.map((s) => s.id);
+  const clean = Object.fromEntries(Object.entries(picks).filter(([key]) => ALLOWED.includes(key)));
+  const names = [...new Set(tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))];
+  const keepId = all.includes(Number(keep)) ? Number(keep) : all[0];
+
+  if (mode === 'versions') {
+    const shared = Object.fromEntries(Object.entries(clean).filter(([key]) => ['title', 'artist', 'country', 'language', 'year'].includes(key)));
+    linkAsVersions(userId, all, shared, names);
+  } else {
+    await snapshot('merge');
+    mergeInto(userId, keepId, all.filter((id) => id !== keepId), clean, names);
+  }
+  revalidatePath('/', 'max');
+  return { ok: true, keepId: mode === 'versions' ? all[0] : keepId, count: all.length };
 }
 
 /** `picks` = { campo: valor } con lo elegido; `tags` = lista final de etiquetas. */

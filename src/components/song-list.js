@@ -205,6 +205,14 @@ export function SongList({ songs, showContinue = false }) {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  // The Select button also floats at the corner once the page is scrolled past the top controls.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 280);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const stopSelecting = () => {
     setSelecting(false);
     setPicked(new Set());
@@ -437,11 +445,27 @@ export function SongList({ songs, showContinue = false }) {
       {/* Nothing here matches: ask the chord sites. With something found, it stays one click away. */}
       {searching && !selecting ? <OnlineSearch query={query} auto={results.length === 0 && !artist} /> : null}
 
+      {!selecting && scrolled && results.length > 0 ? (
+        <Button
+          type="button"
+          size="icon"
+          className="no-print fixed right-4 bottom-5 z-30 size-12 rounded-full shadow-lg"
+          aria-label="Select songs"
+          title="Select several songs to edit or merge them"
+          onClick={() => setSelecting(true)}
+        >
+          <ListChecks className="size-5" />
+        </Button>
+      ) : null}
+
       {selecting ? (
         <>
           <div aria-hidden className="h-40" />
           <BulkBar
             ids={[...picked]}
+            total={results.length}
+            onAll={() => setPicked(new Set(results.map((song) => song.id)))}
+            onClear={() => setPicked(new Set())}
             allTags={tagCounts.map(([name]) => name)}
             onDone={(count) => { setDone(count); setPicked(new Set()); }}
             onCancel={stopSelecting}

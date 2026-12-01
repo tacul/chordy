@@ -5,7 +5,7 @@ import { tokenizeSheet } from './sheet/tokenize.js';
 import { trashSongs } from './trash.js';
 import { baseTitle, sameArtist } from './versions.js';
 
-// Fusion y deduplicacion. Una "version" en Chordy no es una tabla: son canciones con el
+// Fusion y deduplicacion (homelab). Una "version" en Chordy no es una tabla: son canciones con el
 // mismo titulo base y artista (ver versions.js). Fusionar como version = dejar a las dos con los
 // mismos datos de identidad; fusionar en una = quedarse con una hoja y borrar la otra.
 
@@ -176,6 +176,24 @@ export function linkAsVersions(userId, ids, shared, tags) {
     }
     prepared('DELETE FROM tags WHERE user_id = ? AND id NOT IN (SELECT tag_id FROM song_tags)').run(userId);
   })();
+}
+
+/** Dos o mas canciones para fusionar. La relacion es la peor de todas contra la primera. */
+export function loadGroup(userId, ids) {
+  const unique = [...new Set(ids.map(Number))];
+  const songs = unique.map((id) => load(userId, id));
+  if (unique.length < 2 || unique.length > 30 || songs.some((s) => !s)) return null;
+  const summary = (s) => {
+    const lines = tokenizeSheet(s.body);
+    const { body, ...rest } = s;
+    return { ...rest, lineCount: lines.length, chordCount: fingerprint(body).chords.split(' ').filter(Boolean).length, preview: body.split('\n').filter((l) => l.trim()).slice(0, 8).join('\n') };
+  };
+  const relations = songs.slice(1).map((s) => relation(songs[0], s));
+  return {
+    songs: songs.map(summary),
+    relation: relations.includes('different') ? 'different' : relations.includes('version') ? 'version' : 'identical',
+    sameGroup: songs.every((s) => baseTitle(s.title) === baseTitle(songs[0].title) && sameArtist(s.artist, songs[0].artist)),
+  };
 }
 
 export function loadPair(userId, aId, bId) {
