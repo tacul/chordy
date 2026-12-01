@@ -289,6 +289,12 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       const key = event.key;
       if (event.shiftKey && /^[a-z]$/i.test(key)) return;
       const idle = !document.activeElement || document.activeElement === document.body;
+      // The pad's shoulder buttons, and a keyboard's media keys, step through the songs whatever has focus.
+      if (key === 'MediaTrackPrevious' || key === 'MediaTrackNext') {
+        event.preventDefault();
+        goAdjacent(key === 'MediaTrackPrevious' ? -1 : 1);
+        return;
+      }
       if (key === 'ArrowLeft' || key === 'ArrowRight') {
         if (!idle || event.shiftKey) return;
         event.preventDefault();

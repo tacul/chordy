@@ -85,6 +85,18 @@ const KEYS = [
     ['F', 'Stage mode'],
     ['W', 'Keep the screen on'],
   ]],
+  ['Gamepad (Xbox, PlayStation, most generic pads)', [
+    ['D-pad', 'Move between controls; on a song, ← → change song and ↑ ↓ scroll'],
+    ['A', 'Press the control in focus; on a song, start / stop scrolling'],
+    ['B', 'Back, close, let go of a control'],
+    ['X', 'Search; on a song, the Songs list'],
+    ['Y', 'Add a song; on a song, Favourite'],
+    ['LB  RB', 'Previous / next song'],
+    ['LT  RT', 'Transpose down / up'],
+    ['Start', 'Start / stop scrolling'],
+    ['Select', 'This list'],
+    ['Right stick', 'Scroll the page'],
+  ]],
 ];
 
 function Kbd({ children }) {

@@ -4,6 +4,7 @@ import { Header } from '@/components/header';
 import { ServiceWorker } from '@/components/service-worker';
 import { RefreshOnReturn } from '@/components/refresh-on-return';
 import { KeyboardNav } from '@/components/keyboard-nav';
+import { GamepadNav } from '@/components/gamepad-nav';
 import { siteConfig } from '@/components/config';
 import { currentSession } from '@/lib/session';
 import { trashCount } from '@/lib/trash';
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }) {
         <Providers>
           <RefreshOnReturn />
           <KeyboardNav />
+          <GamepadNav />
           <Header
             email={session?.user?.email ?? null}
             trashCount={session?.user?.id ? trashCount(session.user.id) : 0}
