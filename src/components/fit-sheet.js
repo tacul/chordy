@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SheetView } from '@/components/sheet-view';
+import { tokenizeSheet } from '@/lib/sheet/tokenize';
 import { cn } from '@/lib/utils';
 
 // Hoja "ajustada". Dos comportamientos, elegidos solos:
@@ -25,7 +26,19 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
   const [layout, setLayout] = useState(null);
   const [resizeTick, setResizeTick] = useState(0);
 
-  const longest = useMemo(() => Math.max(20, ...body.split('\n').map((l) => l.replace(/\s+$/, '').length)) + 2, [body]);
+  // Column width follows the longest line still showing: a folded section (a wide tab, say) no
+  // longer holds the columns open.
+  const longest = useMemo(() => {
+    let widest = 20;
+    let hidden = false;
+    tokenizeSheet(body).forEach((line, index) => {
+      if (line.type === 'section') hidden = Boolean(collapsed?.has(index));
+      else if (line.type === 'end') hidden = false;
+      else if (hidden) return;
+      widest = Math.max(widest, line.text.replace(/\s+$/, '').length);
+    });
+    return widest + 2;
+  }, [body, collapsed]);
   const charEm = 0.6;
   const gapEm = 2.5;
 
