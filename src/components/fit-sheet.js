@@ -16,7 +16,7 @@ const MAX_PX = 44;
 // Por debajo de este tamaño ya no se lee: mejor seguir hacia abajo que achicar mas.
 const LEGIBLE_PX = 8.5;
 
-export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1, basePx = 16 }) {
+export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1, basePx = 16, collapsed = null, onToggleSection = null }) {
   const sheet = useRef(null);
   const anchor = useRef(null);
   const [box, setBox] = useState(null);
@@ -74,7 +74,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
 
   // Cualquier cambio vuelve a medir: primero se dibuja sin cortar lineas, se decide y se dibuja
   // (todo antes de pintar, asi que no se ve el paso intermedio).
-  const key = JSON.stringify([transpose, showChords, body.length, height, scale, basePx, box, resizeTick]);
+  const key = JSON.stringify([transpose, showChords, body.length, height, scale, basePx, box, resizeTick, collapsed ? [...collapsed] : null]);
   const measuring = !layout || layout.key !== key;
 
   useLayoutEffect(() => {
@@ -148,6 +148,8 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
           onChord={onChord}
           sheetRef={sheet}
           sheetStyle={sheetStyle}
+          collapsed={collapsed}
+          onToggleSection={onToggleSection}
         />
       </div>
     </div>

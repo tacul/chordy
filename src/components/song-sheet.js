@@ -103,6 +103,19 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const [capoDismissed, setCapoDismissed] = useState(false);
   const [capoHint, setCapoHint] = useStoredChoice('chordy.capo.hint', 'on', ['on', 'off']);
   const [fontSize, setFontSize] = useState(null);
+  // Sections folded to their title (by line index); a different song or edit starts unfolded.
+  const [collapsed, setCollapsed] = useState(() => new Set());
+  const [collapsedFor, setCollapsedFor] = useState(song.body);
+  if (collapsedFor !== song.body) {
+    setCollapsedFor(song.body);
+    setCollapsed(new Set());
+  }
+  const toggleSection = (index) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(index)) next.add(index);
+      return next;
+    });
   const [tempo, setTempo] = useState(song.bpm ?? DEFAULT_BPM);
   const [pattern, setPattern] = useState(() => parsePattern(song.metronome) ?? { ...PRESETS[DEFAULT_PRESET] });
   const [speed, setSpeed] = useState(() => initialSpeed(song.scrollSpeed));
@@ -509,6 +522,8 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 toolbar={[]}
                 scale={(fontSize ?? defaultFontSize) / defaultFontSize}
                 basePx={defaultFontSize * 16}
+                collapsed={collapsed}
+                onToggleSection={toggleSection}
               />
             ) : (
               <SheetView
@@ -518,6 +533,8 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 showLyrics
                 fontSize={fontSize}
                 onChord={openChord}
+                collapsed={collapsed}
+                onToggleSection={toggleSection}
               />
             )}
           </article>

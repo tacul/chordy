@@ -8,6 +8,7 @@ import { pairLine, wordsOf } from '@/lib/sheet/pair';
 import { notateSheet } from '@/lib/notation';
 import { useNotation } from '@/components/notation-context';
 import { ChordDialog } from '@/components/chord-dialog';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 function ChordButton({ text, name, onSelect, className }) {
@@ -113,6 +114,9 @@ export function SheetView({
   columnsWrap = false,
   sheetRef = null,
   sheetStyle = undefined,
+  // Sections (by line index) folded to just their title, and the tap that folds/unfolds one.
+  collapsed = null,
+  onToggleSection = null,
 }) {
   const [chord, setChord] = useState(null);
   const select = onChord ?? setChord;
@@ -132,6 +136,7 @@ export function SheetView({
   const kinds = [];
   const choruses = [];
   let inChorus = null;
+  let hidden = false;
   const push = rendered.push.bind(rendered);
   rendered.push = (node, kind = 'line') => {
     kinds.push(kind);
@@ -143,21 +148,41 @@ export function SheetView({
 
     if (line.type === 'section') {
       inChorus = sectionKind(line.label);
+      const folded = Boolean(collapsed?.has(index));
+      hidden = folded;
+      const title = onToggleSection ? (
+        <button
+          type="button"
+          onClick={() => onToggleSection(index)}
+          aria-expanded={!folded}
+          title={folded ? 'Show this section' : 'Hide this section'}
+          className="no-print -ml-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 uppercase hover:bg-muted/60 hover:text-foreground"
+        >
+          <ChevronRight className={cn('size-3.5 transition-transform', !folded && 'rotate-90')} aria-hidden />
+          {line.label}
+        </button>
+      ) : (
+        line.label
+      );
       rendered.push(
         <div
           key={index}
           className="mt-6 mb-1.5 font-sans text-xs font-semibold tracking-widest text-muted-foreground uppercase first:mt-0"
         >
-          {line.label}
+          {title}
         </div>,
         'section',
       );
       continue;
     }
 
+    // A folded section keeps only its title; the end marker still closes its box.
+    if (hidden && line.type !== 'end') continue;
+
     if (line.type === 'end') {
       // Closes the section above: the chorus box stops here, and nothing is drawn.
       inChorus = null;
+      hidden = false;
       rendered.push(<div key={index} className="h-2" />, 'end');
       continue;
     }
