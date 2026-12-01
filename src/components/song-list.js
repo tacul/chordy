@@ -23,7 +23,6 @@ import { CompactRows, SongTable } from '@/components/song-table';
 import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, nextSort, sortSongs } from '@/lib/table-sort';
 import { artistOf } from '@/lib/display';
 import { useHydrated, useStoredChoice } from '@/lib/hooks';
-import { saveListPrefs } from '@/app/songs/actions';
 import { tagColor, tagColorSelected } from '@/lib/tag-color';
 import { cn } from '@/lib/utils';
 
@@ -65,6 +64,20 @@ function readLast() {
 // The chip that was on, kept in memory rather than stored: back from a song, or the Songs link,
 // returns to the same tag, while a reload or a new visit starts from All.
 let remembered = null;
+// What this tab last chose for the layout (sort, view, columns, tag). A page that comes back from the
+// router's cache (Back from a song) carries the layout it was rendered with, which can be older
+// than this; the tab's own latest choice wins over it.
+let latest = null;
+
+function sendLayout(payload) {
+  return fetch('/api/list-prefs', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    credentials: 'same-origin',
+    keepalive: true,
+  });
+}
 
 const NEUTRAL = {
   tint: 'bg-secondary text-secondary-foreground ring-border hover:bg-accent',
@@ -118,12 +131,13 @@ function Continue({ song }) {
 
 export function SongList({ songs, showContinue = false, saved = null }) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useStoredChoice('chordy.sort', saved?.sort ?? 'recent', SORT_KEYS);
+  const [sort, setSort] = useStoredChoice('chordy.sort', latest?.sort ?? saved?.sort ?? 'recent', SORT_KEYS);
   // How the library is drawn: the roomy rows, one short line per song, or a table with columns.
-  const [view, setView] = useStoredChoice('chordy.list.view', saved?.view ?? 'rows', ['rows', 'compact', 'table']);
+  const [view, setView] = useStoredChoice('chordy.list.view', latest?.view ?? saved?.view ?? 'rows', ['rows', 'compact', 'table']);
   // Only the table uses these, and it is never part of the server render, so reading them at the
   // first render on the client cannot disagree with the server's.
   const [columns, setColumns] = useState(() => {
+    if (Array.isArray(latest?.columns)) return cleanColumns(latest.columns);
     if (Array.isArray(saved?.columns)) return cleanColumns(saved.columns);
     try {
       const saved = JSON.parse(localStorage.getItem('chordy.list.columns') ?? 'null');
@@ -162,7 +176,7 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   const favourites = songs.filter((song) => song.favourite).length;
   // The chip that is on outlives the page while the app is open (see `remembered`); one that no
   // longer applies, such as a tag since removed, reads as All.
-  const [chosen, choose] = useState(() => remembered ?? saved?.tag ?? null);
+  const [chosen, choose] = useState(() => (latest ? latest.tag : remembered ?? saved?.tag ?? null));
   // `?artist=` narrows the library to one artist's songs: what a click on a name leads to. Their
   // page shows every song, so the tag filter is set aside there, and kept for the way back.
   const params = useSearchParams();
@@ -202,8 +216,9 @@ export function SongList({ songs, showContinue = false, saved = null }) {
   // installed app keeps its own storage, and it is sometimes cleared. The account's copy wins.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (saved?.sort && SORT_KEYS.includes(saved.sort)) setSort(saved.sort);
-    if (['rows', 'compact', 'table'].includes(saved?.view)) setView(saved.view);
+    const source = latest ?? saved;
+    if (source?.sort && SORT_KEYS.includes(source.sort)) setSort(source.sort);
+    if (['rows', 'compact', 'table'].includes(source?.view)) setView(source.view);
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -212,12 +227,23 @@ export function SongList({ songs, showContinue = false, saved = null }) {
     if (!ready) return undefined;
     const payload = { sort, view, columns, tag: chosen };
     const text = JSON.stringify(payload);
+    latest = payload;
     if (text === lastSaved.current) return undefined;
-    const timer = setTimeout(() => {
+    const send = () => {
+      if (lastSaved.current === text) return;
       lastSaved.current = text;
-      saveListPrefs(payload).catch(() => { lastSaved.current = ''; });
-    }, 500);
-    return () => clearTimeout(timer);
+      sendLayout(payload).then((res) => { if (!res.ok) lastSaved.current = ''; }).catch(() => { lastSaved.current = ''; });
+    };
+    // Soon after the change, and at once if the app is put away before that.
+    const timer = setTimeout(send, 400);
+    const leaving = () => { if (document.visibilityState === 'hidden') send(); };
+    document.addEventListener('visibilitychange', leaving);
+    window.addEventListener('pagehide', send);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', leaving);
+      window.removeEventListener('pagehide', send);
+    };
   }, [ready, sort, view, columns, chosen]);
   const recent = useMemo(
     () => songs.filter((song) => song.viewedAt).sort((a, b) => b.viewedAt - a.viewedAt)[0] ?? null,

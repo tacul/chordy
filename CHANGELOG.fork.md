@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Library layout is saved through `POST /api/list-prefs` (sent with keepalive when the app is put away) instead of a server action, and a page restored from the router cache no longer overrides what the tab chose last.
 - The library remembers its sort, view, table columns and chosen tag on the account (`ui.list`), so the installed app and every device start the same. The column picker moved into the table header (top right).
 - Everything in English (Explore, the importer messages, version tabs, editor fields); on phones the song bar shows icons only (Songs, Normal/Fit) so more controls fit.
 - Renamed to Chordy+. Chord notation switch on the song page (C D E / Do Re Mi), remembered per account (`ui.notation`). Back-to-top button on the list. Header: Explorar and Setlists one tap away (labelled when there is room), GitHub link moved to the account menu, tools menu grouped; themed 404 page; verses lose the italics (thin rule only); iPad is recognised for the install hint.
