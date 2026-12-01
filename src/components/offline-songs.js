@@ -5,6 +5,7 @@ import { ChevronLeft, WifiOff } from 'lucide-react';
 import { Page } from '@/components/page';
 import { SongSheet } from '@/components/song-sheet';
 import { SongList } from '@/components/song-list';
+import { compareText } from '@/lib/collate';
 import { getOfflineMeta, getSongOffline, listSongsOffline } from '@/lib/offline-store';
 
 // The library as it is on this device, with no server: the same list as the real one (tags, rows or
@@ -38,8 +39,6 @@ function Reader({ id, songs, meta, onBack }) {
     return () => { live = false; };
   }, [id]);
 
-  // The drawer lists songs by title, as the server's list does.
-  const byTitle = useMemo(() => [...songs].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })), [songs]);
 
   if (song === undefined) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
   if (song === null) {
@@ -58,7 +57,7 @@ function Reader({ id, songs, meta, onBack }) {
         song={{ sourceText: null, sourceFormat: 'text', mediaUrl: null, tutorialUrl: null, scrollSpeed: null, metronome: null, ...song, tags: song.tags ?? [] }}
         shapes={{}}
         prefs={{}}
-        songs={byTitle}
+        songs={songs}
         versions={[]}
         notation={meta?.notation === 'latin' ? 'latin' : 'american'}
         offline
@@ -74,7 +73,8 @@ export function OfflineSongs() {
 
   useEffect(() => {
     Promise.all([listSongsOffline(), getOfflineMeta()])
-      .then(([songs, meta]) => { setData({ songs, meta }); setOpenId(songIdFromPath()); })
+      // Title order, once, as the server's list comes.
+      .then(([songs, meta]) => { songs.sort((a, b) => compareText(a.title, b.title)); setData({ songs, meta }); setOpenId(songIdFromPath()); })
       .catch(() => setData({ songs: [], meta: null }));
     const onPop = () => setOpenId(songIdFromPath());
     window.addEventListener('popstate', onPop);

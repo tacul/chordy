@@ -1,6 +1,7 @@
 # Fork changelog
 
 ## Unreleased
+- Opening a song is much lighter on phones and tablets: titles sort with one shared `Intl.Collator` instead of `localeCompare` with options (a new collator per comparison, about 45,000 per song opened), the "recent songs" list no longer sorts the whole library, and the two search indexes (library, Songs drawer) are built when something is first typed.
 - Offline fix: the service worker read the escaped chunk names of the reader page wrongly (a trailing backslash), so some script files were never saved and the page could not start with no connection. It now saves every file the reader and its styles name; Settings → Offline checks them all (and fetches what is missing); with nothing saved the worker answers with a plain explanation instead of the browser error.
 - Offline, a song opens in the real song page (same toolbar, Normal/Fit, notation, play bar, metronome, chord diagrams) fed from the device copy; what needs the server (edit, favourite, saving key/speed) is switched off. `SongSheet` takes an `offline` prop.
 - Offline reader now reuses the real library list (tags, rows/compact/table, sort, columns, remembered layout); the saved copy has a light index so the list opens fast; a song opens without reloading the page; the service worker stops waiting on a network that does not answer (3.5 s) and opens the copy on the device.

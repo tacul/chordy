@@ -23,6 +23,7 @@ import { CompactRows, SongTable } from '@/components/song-table';
 import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, nextSort, sortSongs } from '@/lib/table-sort';
 import { artistOf } from '@/lib/display';
 import { useHydrated, useStoredChoice } from '@/lib/hooks';
+import { compareText } from '@/lib/collate';
 import { tagColor, tagColorSelected } from '@/lib/tag-color';
 import { cn } from '@/lib/utils';
 
@@ -40,13 +41,13 @@ const FUSE_OPTIONS = {
 // Accents and case do not matter when matching an artist's name.
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+const byTitle = (a, b) => compareText(a.title, b.title);
 
 const SORTS = {
   // Songs never opened have no timestamp, so they fall to the end rather than the front.
   recent: { label: 'Recently opened', compare: (a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0) || byTitle(a, b) },
   title: { label: 'Title', compare: byTitle },
-  artist: { label: 'Artist', compare: (a, b) => artistOf(a).localeCompare(artistOf(b), undefined, { sensitivity: 'base' }) || byTitle(a, b) },
+  artist: { label: 'Artist', compare: (a, b) => compareText(artistOf(a), artistOf(b)) || byTitle(a, b) },
   added: { label: 'Recently added', compare: (a, b) => b.createdAt - a.createdAt || byTitle(a, b) },
 };
 const SORT_KEYS = Object.keys(SORTS);
@@ -191,11 +192,18 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
     if (document.activeElement === document.body) el.querySelector('a[href], button')?.focus({ preventScroll: true });
   }, [lastId, limit]);
 
-  const fuse = useMemo(() => new Fuse(songs, FUSE_OPTIONS), [songs]);
+  // The search index is built when something is first typed, not every time the library opens.
+  const fuseCache = useRef({ songs: null, fuse: null });
+  const wantsSearch = query.trim() !== '';
+  const fuse = useMemo(() => {
+    if (!wantsSearch) return fuseCache.current.songs === songs ? fuseCache.current.fuse : null;
+    if (fuseCache.current.songs !== songs || !fuseCache.current.fuse) fuseCache.current = { songs, fuse: new Fuse(songs, FUSE_OPTIONS) };
+    return fuseCache.current.fuse;
+  }, [songs, wantsSearch]);
   const tagCounts = useMemo(() => {
     const counts = new Map();
     for (const song of songs) for (const name of song.tags) counts.set(name, (counts.get(name) ?? 0) + 1);
-    return [...counts].sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    return [...counts].sort(([a], [b]) => compareText(a, b));
   }, [songs]);
   const favourites = songs.filter((song) => song.favourite).length;
   // The chip that is on outlives the page while the app is open (see `remembered`); one that no

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
 import Link from 'next/link';
 import Fuse from 'fuse.js';
 import { ChevronLeft, ChevronRight, Play, Search } from 'lucide-react';
@@ -12,7 +12,18 @@ const FUSE_OPTIONS = { keys: ['title', 'artist'], threshold: 0.4, ignoreLocation
 
 // Songs listed before anything is typed: the ones opened last. Search reaches every song.
 const LIMIT = 10;
-const byRecent = (a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+// The ten opened last; with fewer than ten opened, the first songs in title order fill the list.
+// (A full sort of the library to find ten songs, on every page, costs more than it is worth.)
+function recentOf(songs) {
+  const opened = songs.filter((song) => song.viewedAt).sort((a, b) => b.viewedAt - a.viewedAt).slice(0, LIMIT);
+  if (opened.length >= LIMIT) return opened;
+  const ids = new Set(opened.map((song) => song.id));
+  for (const song of songs) {
+    if (opened.length >= LIMIT) break;
+    if (!ids.has(song.id)) opened.push(song);
+  }
+  return opened;
+}
 
 /**
  * Picking the next song, as a list rather than a pair of arrows. The arrows went unused because
@@ -34,10 +45,15 @@ export function SongsDrawer({ open, onOpenChange, songs, currentId }) {
   const previous = stepping ? songs[(index - 1 + songs.length) % songs.length] : null;
   const next = stepping ? songs[(index + 1) % songs.length] : null;
 
-  const fuse = useMemo(() => new Fuse(songs, FUSE_OPTIONS), [songs]);
-  const recent = useMemo(() => [...songs].sort(byRecent).slice(0, LIMIT), [songs]);
+  const recent = useMemo(() => recentOf(songs), [songs]);
   const searching = query.trim() !== '';
-  const shown = searching ? fuse.search(query).map((hit) => hit.item) : recent;
+  // The search index is built when something is first typed, not every time a song opens.
+  const searchIndex = useRef({ songs: null, fuse: null });
+  const shown = (() => {
+    if (!searching) return recent;
+    if (searchIndex.current.songs !== songs) searchIndex.current = { songs, fuse: new Fuse(songs, FUSE_OPTIONS) };
+    return searchIndex.current.fuse.search(query).map((hit) => hit.item);
+  })();
 
   const close = (value) => {
     if (!value) setQuery('');
