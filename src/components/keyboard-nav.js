@@ -165,7 +165,13 @@ export function KeyboardNav() {
       if (onSong && idle) return;
 
       const scope = dialog ?? document;
-      const target = idle ? firstOnScreen(scope) : neighbour(active, direction, scope);
+      // In the library with nothing in focus, down goes straight to the list: the song you were
+      // last in, or the first one (not to the buttons above it).
+      const listStart =
+        idle && pathname === '/' && !dialog && direction[1] > 0
+          ? [...scope.querySelectorAll('[data-last] a[href], tbody tr a[href], ul li a[href^="/songs/"]')].find(shown)
+          : null;
+      const target = listStart ?? (idle ? firstOnScreen(scope) : neighbour(active, direction, scope));
       if (!target) return;
       event.preventDefault();
       target.focus({ preventScroll: true });

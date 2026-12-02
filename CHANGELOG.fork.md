@@ -58,3 +58,4 @@
 - Fit view: the column width ignores folded sections, so folding a wide section (a tab riff) lets the text grow.
 - Fit view: a tab wider than the lyrics is drawn smaller (down to 60%) so it no longer sets the column width for the whole song.
 - Fit view: section boxes (verse/chorus/bridge) are kept whole in one column unless that would shrink the text by more than ~15%.
+- Library: pressing down (keyboard or gamepad) with nothing focused goes straight to the song list (the last song opened, or the first) instead of the + button.
