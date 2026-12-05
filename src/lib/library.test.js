@@ -365,3 +365,36 @@ test('folds: per song, guarded by length, capped', async () => {
   assert.equal(Object.keys(JSON.parse(t)).length, 300);
   assert.equal(foldsOf('not json', 1), null);
 });
+
+test('merging with sheets keeps the other sheets as versions; default can be swapped; trash restores them', async () => {
+  const sv = await import('./song-versions.js');
+  const lyrics = 'grito lyrics that are long enough to be a real song';
+  const a = add('Grito (en Em)', sheet(lyrics, 'Em B7'), { songKey: 'Em' });
+  const b = add('Grito (en Am)', sheet(lyrics, 'Am E7'), { songKey: 'Am', capo: 2 });
+  merge.mergeInto(U, a, [b], { title: 'Grito' }, [], 'merged', true);
+  assert.equal(songs.getSong(U, b), null, 'only one song is left');
+  const list = sv.listVersions(U, a);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].songKey, 'Am');
+  assert.equal(list[0].capo, 2);
+
+  assert.equal(sv.makeDefault(U, a, list[0].id), true);
+  assert.equal(songs.getSong(U, a).songKey, 'Am');
+  assert.ok(songs.getSong(U, a).body.includes('Am E7'));
+  const swapped = sv.listVersions(U, a)[0];
+  assert.equal(swapped.songKey, 'Em', 'the old default took its place');
+
+  // Deleting the song and restoring it brings the versions back.
+  songs.deleteSong(U, a);
+  const entry = trash.listTrash(U).find((t) => t.title === 'Grito');
+  const restored = trash.restoreFromTrash(U, entry.id);
+  assert.equal(sv.listVersions(U, restored).length, 1);
+
+  // Without the option nothing is kept.
+  const c = add('Plain C', sheet(lyrics), {});
+  const d = add('Plain D', sheet(lyrics, 'C F'), {});
+  merge.mergeInto(U, c, [d], {}, [], 'merged', false);
+  assert.equal(sv.listVersions(U, c).length, 0);
+  // Another user cannot touch them.
+  assert.equal(sv.removeVersion('someone-else', restored, sv.listVersions(U, restored)[0].id), 0);
+});

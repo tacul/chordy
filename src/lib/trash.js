@@ -29,6 +29,7 @@ export function trashSongs(userId, ids, reason = 'deleted') {
       const data = {
         song: row,
         tags: tagNames(userId, id),
+        versions: prepared('SELECT label, body, song_key, capo, created_at FROM song_versions WHERE song_id = ?').all(id),
         history: prepared('SELECT saved_at, title, artist, body, song_key, capo, bpm FROM song_history WHERE song_id = ?').all(id),
       };
       prepared('INSERT INTO trash (user_id, song_id, reason, title, artist, data) VALUES (?, ?, ?, ?, ?, ?)')
@@ -69,7 +70,7 @@ export function restoreFromTrash(userId, trashId) {
   return getDb().transaction(() => {
     const entry = prepared('SELECT * FROM trash WHERE id = ? AND user_id = ?').get(Number(trashId), userId);
     if (!entry) return null;
-    const { song, tags, history } = JSON.parse(entry.data);
+    const { song, tags, history, versions } = JSON.parse(entry.data);
     const known = new Set(columns());
     const row = Object.fromEntries(Object.entries(song).filter(([key]) => known.has(key)));
     row.user_id = userId;
@@ -87,6 +88,10 @@ export function restoreFromTrash(userId, trashId) {
     for (const h of history ?? []) {
       prepared('INSERT INTO song_history (song_id, user_id, saved_at, title, artist, body, song_key, capo, bpm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(id, userId, h.saved_at, h.title, h.artist, h.body, h.song_key, h.capo, h.bpm);
+    }
+    for (const v of versions ?? []) {
+      prepared('INSERT INTO song_versions (song_id, label, body, song_key, capo, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, v.label, v.body, v.song_key, v.capo, v.created_at);
     }
     prepared('DELETE FROM trash WHERE id = ?').run(entry.id);
     return id;

@@ -9,6 +9,7 @@ import { versionsOf } from '@/lib/versions';
 import { itemContext } from '@/lib/setlists';
 import { getSetting } from '@/lib/settings';
 import { foldsOf } from '@/lib/folds';
+import { getVersion, listVersions } from '@/lib/song-versions';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -36,9 +37,18 @@ export default async function SongPage({ params, searchParams }) {
   // Title order, the sequence the songs drawer steps through.
   const songs = listSongs(userId);
 
+  // Other sheets of this song; ?v= shows one of them instead of the default.
+  const sheets = listVersions(userId, song.id);
+  const shown = query?.v && !context ? sheets.find((s) => s.id === Number(query.v)) : null;
+  const base = shown ? { ...song, body: shown.body, songKey: shown.songKey, capo: shown.capo, transpose: 0 } : song;
+
   return (
     <SongSheet
-      song={context ? { ...song, transpose: context.item.transpose, capo: context.item.capo } : song}
+      song={context ? { ...song, transpose: context.item.transpose, capo: context.item.capo } : base}
+      key={shown ? `v${shown.id}` : 'default'}
+      sheets={sheets.map(({ id, label, songKey, capo, createdAt }) => ({ id, label, songKey, capo, createdAt }))}
+      viewing={shown?.id ?? null}
+      defaultSheet={{ songKey: song.songKey, capo: song.capo }}
       setlist={context}
       shapes={chordShapeLibrary(userId)}
       prefs={chordPrefs(song.id)}

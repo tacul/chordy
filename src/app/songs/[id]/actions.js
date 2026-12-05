@@ -1,9 +1,10 @@
 'use server';
 
-import { refresh } from 'next/cache';
+import { refresh, revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
 import { saveSettings } from '@/lib/settings';
 import { NOTATIONS } from '@/lib/notation';
+import { makeDefault, removeVersion, renameVersion } from '@/lib/song-versions';
 import { setBpm, setMetronome, setScrollSpeed, setTranspose, toggleFavourite } from '@/lib/songs';
 
 export async function saveTranspose(id, semitones) {
@@ -36,4 +37,25 @@ export async function switchFavourite(id) {
   const userId = await requireUserId();
   toggleFavourite(userId, id);
   refresh();
+}
+
+export async function makeVersionDefault(songId, versionId) {
+  const userId = await requireUserId();
+  const ok = makeDefault(userId, songId, versionId);
+  revalidatePath('/', 'max');
+  return { ok };
+}
+
+export async function deleteVersion(songId, versionId) {
+  const userId = await requireUserId();
+  removeVersion(userId, songId, versionId);
+  revalidatePath('/', 'max');
+  return { ok: true };
+}
+
+export async function renameSongVersion(songId, versionId, label) {
+  const userId = await requireUserId();
+  renameVersion(userId, songId, versionId, label);
+  revalidatePath('/', 'max');
+  return { ok: true };
 }

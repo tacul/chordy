@@ -20,8 +20,8 @@ export async function loadMergeGroup(ids) {
   return loadGroup(userId, Array.isArray(ids) ? ids : []) ?? { error: 'Those songs are not there any more.' };
 }
 
-/** Fusiona dos o mas canciones. `keep` = id de la hoja que se conserva (modo "combine"). */
-export async function mergeSongs(ids, { mode, picks = {}, tags = [], keep } = {}) {
+/** Fusiona dos o mas canciones en una: `keep` = la que queda; `sheets` = las otras hojas quedan como versiones de ella. */
+export async function mergeSongs(ids, { picks = {}, tags = [], keep, sheets = true } = {}) {
   const userId = await requireUserId();
   const group = loadGroup(userId, Array.isArray(ids) ? ids : []);
   if (!group) return { error: 'Those songs are not there any more.' };
@@ -30,15 +30,10 @@ export async function mergeSongs(ids, { mode, picks = {}, tags = [], keep } = {}
   const names = [...new Set(tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))];
   const keepId = all.includes(Number(keep)) ? Number(keep) : all[0];
 
-  if (mode === 'versions') {
-    const shared = Object.fromEntries(Object.entries(clean).filter(([key]) => ['title', 'artist', 'country', 'language', 'year'].includes(key)));
-    linkAsVersions(userId, all, shared, names);
-  } else {
-    await snapshot('merge');
-    mergeInto(userId, keepId, all.filter((id) => id !== keepId), clean, names);
-  }
+  await snapshot('merge');
+  mergeInto(userId, keepId, all.filter((id) => id !== keepId), clean, names, 'merged', Boolean(sheets));
   revalidatePath('/', 'max');
-  return { ok: true, keepId: mode === 'versions' ? all[0] : keepId, count: all.length };
+  return { ok: true, keepId, count: all.length };
 }
 
 /** `picks` = { campo: valor } con lo elegido; `tags` = lista final de etiquetas. */

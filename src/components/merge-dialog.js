@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 // Fusion de dos o mas canciones (homelab). Dos modos: dejarlas como versiones de la misma cancion
 // (cada una conserva su hoja, con la misma identidad) o combinarlas en una sola (las otras hojas se van).
 
-const SHARED = ['title', 'artist', 'country', 'language', 'year'];
 const ALL = ['title', 'artist', 'songKey', 'capo', 'bpm', 'country', 'language', 'year', 'mediaUrl', 'tutorialUrl', 'createdAt'];
 const LABELS = { title: 'Title', artist: 'Artist', songKey: 'Key', capo: 'Capo', bpm: 'BPM', country: 'Country', language: 'Language', year: 'Year', mediaUrl: 'Recording', tutorialUrl: 'Tutorial', createdAt: 'Date added' };
 
@@ -28,7 +27,9 @@ export function MergeDialog({ ids, onClose, onDone }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [data, setData] = useState(null);
-  const [mode, setMode] = useState('versions');
+  // Merging always leaves one song. The other sheets can stay inside it as versions.
+  const mode = 'combine';
+  const [sheets, setSheets] = useState(true);
   const [side, setSide] = useState({});
   const [keep, setKeep] = useState(0);
   const [dropped, setDropped] = useState(() => new Set());
@@ -40,14 +41,14 @@ export function MergeDialog({ ids, onClose, onDone }) {
       if (!live) return;
       if (result.error) return setMessage(result.error);
       setData(result);
-      if (result.relation === 'identical') setMode('combine');
+      if (result.relation === 'identical') setSheets(false);
     });
     return () => { live = false; };
   }, [ids]);
 
   const songs = data?.songs ?? [];
   const count = songs.length;
-  const fields = mode === 'versions' ? SHARED : ALL;
+  const fields = ALL;
   // Por defecto, el valor de la primera cancion que lo tiene.
   const choice = (key) => side[key] ?? Math.max(0, songs.findIndex((s) => known(s[key])));
   const rows = useMemo(() => (data ? fields.map((key) => ({ key, values: data.songs.map((s) => s[key]) })) : []), [data, fields]);
@@ -61,8 +62,7 @@ export function MergeDialog({ ids, onClose, onDone }) {
         const value = values[choice(key)];
         picks[key] = known(value) ? value : null;
       }
-      if (mode === 'versions' && !known(picks.artist)) picks.artist = 'Unknown';
-      const result = await mergeSongs(ids, { mode, picks, tags: finalTags, keep: songs[keep]?.id });
+      const result = await mergeSongs(ids, { mode, picks, tags: finalTags, keep: songs[keep]?.id, sheets });
       if (result.error) return setMessage(result.error);
       router.refresh();
       onDone(result);
@@ -78,30 +78,25 @@ export function MergeDialog({ ids, onClose, onDone }) {
 
         {data ? (
           <div className="space-y-4 text-sm">
-            <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
-              {[
-                ['versions', 'Keep all as versions', 'Each keeps its own sheet. All end up with the title, artist and tags you pick, so they show as versions of one song.'],
-                ['combine', 'Combine into one song', `Keep one sheet and fill in its data from the ${count > 2 ? 'others' : 'other'}. The ${count > 2 ? `other ${count - 1} songs go` : 'other song goes'} to the trash for 30 days (and a backup is taken first).`],
-              ].map(([value, title, text]) => (
-                <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)}
-                  className={cn('rounded-xl border p-3 text-left', mode === value ? 'border-brand bg-secondary' : 'border-border hover:bg-accent')}>
-                  <span className="block font-medium">{title}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{text}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">Default sheet</span>
+              {songs.map((s, i) => (
+                <button key={s.id} type="button" role="radio" aria-checked={keep === i} onClick={() => setKeep(i)}
+                  className={cn('h-8 rounded-full px-3 ring-1 ring-inset', keep === i ? 'bg-foreground text-background ring-foreground' : 'bg-secondary ring-border')}>
+                  {letter(i)} · {s.songKey || 'no key'} · {s.chordCount} chords
                 </button>
               ))}
             </div>
-
-            {mode === 'combine' ? (
-              <div role="radiogroup" className="flex flex-wrap items-center gap-2">
-                <span className="text-muted-foreground">Keep the sheet of</span>
-                {songs.map((s, i) => (
-                  <button key={s.id} type="button" role="radio" aria-checked={keep === i} onClick={() => setKeep(i)}
-                    className={cn('h-8 rounded-full px-3 ring-1 ring-inset', keep === i ? 'bg-foreground text-background ring-foreground' : 'bg-secondary ring-border')}>
-                    {letter(i)} · {s.songKey || 'no key'} · {s.chordCount} chords
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-border p-3">
+              <input type="checkbox" className="mt-0.5" checked={sheets} onChange={(e) => setSheets(e.target.checked)} />
+              <span>
+                <span className="block font-medium">Keep the other {count > 2 ? 'sheets' : 'sheet'} as {count > 2 ? 'versions' : 'a version'} of this song</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  You end up with one song. The default sheet opens first and you switch between versions inside the song.
+                  {' '}The other {count > 2 ? `${count - 1} songs go` : 'song goes'} to the trash for 30 days (a backup is taken first).
+                </span>
+              </span>
+            </label>
 
             <div className={cn('grid gap-2', count === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
               {songs.map((s, i) => (
@@ -162,8 +157,8 @@ export function MergeDialog({ ids, onClose, onDone }) {
             {message ? <p role="alert" className="text-destructive">{message}</p> : null}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button type="button" variant={mode === 'combine' ? 'destructive' : 'default'} disabled={pending} onClick={submit}>
-                {pending ? 'Merging…' : mode === 'combine' ? `Combine and delete ${count > 2 ? `the other ${count - 1}` : 'the other'}` : 'Link as versions'}
+              <Button type="button" disabled={pending} onClick={submit}>
+                {pending ? 'Merging…' : `Merge into one song`}
               </Button>
             </div>
           </div>
