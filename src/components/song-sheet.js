@@ -397,6 +397,12 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         stepSection(key === 'ArrowLeft' ? -1 : 1);
         return;
       }
+      if (key === 'Enter') {
+        if (!idle || event.shiftKey || activeSection == null || document.querySelector('[role="dialog"], [role="menu"]')) return;
+        toggleSection(activeSection);
+        event.preventDefault();
+        return;
+      }
       switch (key.toLowerCase()) {
         case 's': openPanel('songs'); break;
         case 'x': if (sectionLines.length > 0) foldAll(); break;

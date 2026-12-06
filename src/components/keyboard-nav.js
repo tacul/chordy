@@ -70,6 +70,7 @@ const KEYS = [
   ]],
   ['In a song', [
     ['← →', 'Previous / next section'],
+    ['Enter', 'Hide / show the highlighted section'],
     ['X', 'Hide / show all sections'],
     ['+  −', 'Transpose up / down'],
     ['0', 'Back to the written key'],
