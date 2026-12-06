@@ -86,10 +86,6 @@ function back() {
 }
 
 function move([dx, dy]) {
-  if (onSongPage() && idle() && !dialogOpen() && dy) {
-    window.scrollBy({ top: dy * 170, behavior: 'smooth' });
-    return;
-  }
   press(dx ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : dy > 0 ? 'ArrowDown' : 'ArrowUp');
 }
 

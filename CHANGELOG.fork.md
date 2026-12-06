@@ -62,3 +62,4 @@
 - Merging songs always leaves ONE song. The other sheets can stay inside it as versions (new table song_versions, migration 0013): switch between them in the song's Versions row, make one the default, rename or delete. Offline reader shows the default sheet only.
 - On a song, ← → (and the pad's D-pad) step through the sections instead of changing song (LB/RB and media keys still do); a Sections group in the toolbar has previous / next section and hide-all / show-all (key X).
 - Enter folds / unfolds the highlighted section.
+- Up / down arrows (and the pad's D-pad up/down) step through sections too; the right stick still scrolls.

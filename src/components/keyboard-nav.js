@@ -69,7 +69,7 @@ const KEYS = [
     ['?', 'This list'],
   ]],
   ['In a song', [
-    ['← →', 'Previous / next section'],
+    ['← → ↑ ↓', 'Previous / next section'],
     ['Enter', 'Hide / show the highlighted section'],
     ['X', 'Hide / show all sections'],
     ['+  −', 'Transpose up / down'],
@@ -88,7 +88,7 @@ const KEYS = [
     ['W', 'Keep the screen on'],
   ]],
   ['Gamepad (Xbox, PlayStation, most generic pads)', [
-    ['D-pad', 'Move between controls; on a song, ← → change section and ↑ ↓ scroll'],
+    ['D-pad', 'Move between controls; on a song, the arrows change section (the right stick scrolls)'],
     ['A', 'Press the control in focus; on a song, start / stop scrolling'],
     ['B', 'Back, close, let go of a control'],
     ['X', 'Search; on a song, the Songs list'],

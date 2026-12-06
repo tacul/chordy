@@ -391,10 +391,10 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         goAdjacent(key === 'MediaTrackPrevious' ? -1 : 1);
         return;
       }
-      if (key === 'ArrowLeft' || key === 'ArrowRight') {
-        if (!idle || event.shiftKey) return;
+      if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
+        if (!idle || event.shiftKey || sectionLines.length === 0) return;
         event.preventDefault();
-        stepSection(key === 'ArrowLeft' ? -1 : 1);
+        stepSection(key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1);
         return;
       }
       if (key === 'Enter') {
