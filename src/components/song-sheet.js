@@ -4,7 +4,7 @@ import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ChevronDown, Minimize2, ScrollText, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Minimize2, ScrollText, CirclePlay, ExternalLink, Guitar, Layers, ListMusic } from 'lucide-react';
 import { SongActions } from '@/components/song-actions';
 import { SheetView } from '@/components/sheet-view';
 import { ChordDialog } from '@/components/chord-dialog';
@@ -137,14 +137,35 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const [fontSize, setFontSize] = useState(null);
   // Sections folded to their title (by line index); a different song or edit starts unfolded.
   const [collapsed, setCollapsed] = useState(() => new Set(offline ? localFolds(alt ? `${song.id}v${viewing}` : song.id, song.body.length) : unpackFolds(alt ? null : savedFolds, song.body.length)));
+  const [activeSection, setActiveSection] = useState(null);
   const [collapsedFor, setCollapsedFor] = useState(song.body);
   if (collapsedFor !== song.body) {
     setCollapsedFor(song.body);
     setCollapsed(new Set());
+    setActiveSection(null);
   }
   const toggleSection = (index) => {
     const next = new Set(collapsed);
     if (!next.delete(index)) next.add(index);
+    setCollapsed(next);
+    saveFolds(alt ? `${song.id}v${viewing}` : song.id, song.body.length, [...next], offline || alt);
+  };
+  // Sections: the lines that open one, to step through them and to fold them all at once.
+  const sectionLines = useMemo(
+    () => tokenizeSheet(song.body).flatMap((line, index) => (line.type === 'section' ? [index] : [])),
+    [song.body],
+  );
+  const stepSection = (step) => {
+    if (sectionLines.length === 0) return;
+    const at = sectionLines.indexOf(activeSection);
+    const next = at < 0 ? (step > 0 ? 0 : sectionLines.length - 1) : Math.min(sectionLines.length - 1, Math.max(0, at + step));
+    setActiveSection(sectionLines[next]);
+    // In the normal view the page scrolls to it; the fitted view is all on screen already.
+    requestAnimationFrame(() => document.querySelector(`[data-section="${sectionLines[next]}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth', inline: 'nearest' }));
+  };
+  const allFolded = sectionLines.length > 0 && sectionLines.every((index) => collapsed.has(index));
+  const foldAll = () => {
+    const next = allFolded ? new Set() : new Set(sectionLines);
     setCollapsed(next);
     saveFolds(alt ? `${song.id}v${viewing}` : song.id, song.body.length, [...next], offline || alt);
   };
@@ -344,7 +365,8 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   }, [panel, chord, router]);
 
   // The rest of the keyboard on a song (the play bar has Space, [ ], P, F, W and + −). The arrows turn
-  // to the previous and next song while no control has focus; with one focused they move between controls.
+  // to the previous and next section while no control has focus; with one focused they move between controls.
+  // (The pad's shoulder buttons and the media keys still change song.)
   useEffect(() => {
     const goAdjacent = (step) => {
       if (setlist) {
@@ -372,11 +394,12 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       if (key === 'ArrowLeft' || key === 'ArrowRight') {
         if (!idle || event.shiftKey) return;
         event.preventDefault();
-        goAdjacent(key === 'ArrowLeft' ? -1 : 1);
+        stepSection(key === 'ArrowLeft' ? -1 : 1);
         return;
       }
       switch (key.toLowerCase()) {
         case 's': openPanel('songs'); break;
+        case 'x': if (sectionLines.length > 0) foldAll(); break;
         case 'm': setPanel('metronome'); break;
         case 'v':
           setLayout(layout === 'fit' ? 'normal' : 'fit');
@@ -396,7 +419,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [router, setlist, songs, song.id, song.tutorialUrl, layout, stage, chords.length, versionCount, offline, alt, fontSize, defaultFontSize, setLayout]);
+  }, [router, setlist, songs, song.id, song.tutorialUrl, sectionLines, activeSection, collapsed, layout, stage, chords.length, versionCount, offline, alt, fontSize, defaultFontSize, setLayout]);
 
   const labelled = (label, control) => (
     <div key={label} className="flex shrink-0 items-center gap-1.5">
@@ -429,6 +452,19 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
       ))}
     </div>
   );
+  const sectionControl = sectionLines.length > 0 ? (
+    <div className="flex shrink-0 items-center rounded-lg bg-secondary p-0.5 text-xs" role="group" aria-label="Sections">
+      {[
+        ['Previous section (←)', ChevronLeft, () => stepSection(-1)],
+        ['Next section (→)', ChevronRight, () => stepSection(1)],
+        [allFolded ? 'Show all sections (X)' : 'Hide all sections (X)', allFolded ? ChevronsUpDown : ChevronsDownUp, foldAll],
+      ].map(([label, Icon, onClick]) => (
+        <button key={label} type="button" title={label} aria-label={label} onClick={onClick} className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground">
+          <Icon className="size-4" aria-hidden />
+        </button>
+      ))}
+    </div>
+  ) : null;
   const pill = (name, Icon, label, count) => (
     <button
       key={name}
@@ -466,6 +502,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         </Link>
         {songsControl}
         {layoutControl}
+        {sectionControl}
         <SongActions songId={song.id} title={song.title} favourite={song.favourite} mediaUrl={song.mediaUrl} offline={offline} alt={alt} part="main" labelClass="max-[1500px]:hidden" className="shrink-0 [&_button]:text-xs [&_a]:text-xs" />
         {labelled(song.songKey ? 'Key' : 'Transpose', transposeControl)}
         {labelled('Metronome', metronomeControl)}
@@ -556,6 +593,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 basePx={defaultFontSize * 16}
                 collapsed={collapsed}
                 onToggleSection={toggleSection}
+                activeSection={activeSection}
               />
             ) : (
               <SheetView
@@ -567,6 +605,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
                 onChord={openChord}
                 collapsed={collapsed}
                 onToggleSection={toggleSection}
+                activeSection={activeSection}
               />
             )}
           </article>

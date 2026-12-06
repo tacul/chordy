@@ -69,7 +69,8 @@ const KEYS = [
     ['?', 'This list'],
   ]],
   ['In a song', [
-    ['← →', 'Previous / next song (setlist, or the library order)'],
+    ['← →', 'Previous / next section'],
+    ['X', 'Hide / show all sections'],
     ['+  −', 'Transpose up / down'],
     ['0', 'Back to the written key'],
     [',  .', 'Smaller / larger text'],
@@ -86,7 +87,7 @@ const KEYS = [
     ['W', 'Keep the screen on'],
   ]],
   ['Gamepad (Xbox, PlayStation, most generic pads)', [
-    ['D-pad', 'Move between controls; on a song, ← → change song and ↑ ↓ scroll'],
+    ['D-pad', 'Move between controls; on a song, ← → change section and ↑ ↓ scroll'],
     ['A', 'Press the control in focus; on a song, start / stop scrolling'],
     ['B', 'Back, close, let go of a control'],
     ['X', 'Search; on a song, the Songs list'],
@@ -160,7 +161,7 @@ export function KeyboardNav() {
         if (OWN_ARROWS.has(type)) return;
         if (TEXT_TYPES.has(type) && direction[0] !== 0) return;
       }
-      // On a song the arrows belong to the sheet (previous / next song) until a control has focus.
+      // On a song the arrows belong to the sheet (previous / next section) until a control has focus.
       const idle = !active || active === document.body;
       if (onSong && idle) return;
 

@@ -17,7 +17,7 @@ const MAX_PX = 44;
 // Por debajo de este tamaño ya no se lee: mejor seguir hacia abajo que achicar mas.
 const LEGIBLE_PX = 8.5;
 
-export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1, basePx = 16, collapsed = null, onToggleSection = null }) {
+export function FitColumns({ body, transpose, showChords, onChord, height, toolbar = [], scale = 1, basePx = 16, collapsed = null, onToggleSection = null, activeSection = null }) {
   const sheet = useRef(null);
   const anchor = useRef(null);
   const [box, setBox] = useState(null);
@@ -190,6 +190,7 @@ export function FitColumns({ body, transpose, showChords, onChord, height, toolb
           keepSections={!measuring && layout.keep}
           collapsed={collapsed}
           onToggleSection={onToggleSection}
+          activeSection={activeSection}
         />
       </div>
     </div>

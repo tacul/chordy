@@ -117,6 +117,7 @@ export function SheetView({
   // Sections (by line index) folded to just their title, and the tap that folds/unfolds one.
   collapsed = null,
   onToggleSection = null,
+  activeSection = null,
   // Fit view: tabs wider than the lyrics are drawn smaller so they do not set the column width.
   tabScale = 1,
   // Fit view: a section's box is not split between columns (set by the fit measurement).
@@ -171,7 +172,8 @@ export function SheetView({
       rendered.push(
         <div
           key={index}
-          className="mt-6 mb-1.5 font-sans text-xs font-semibold tracking-widest text-muted-foreground uppercase first:mt-0"
+          data-section={index}
+          className={cn('mt-6 mb-1.5 scroll-mt-24 font-sans text-xs font-semibold tracking-widest text-muted-foreground uppercase first:mt-0', activeSection === index && 'text-foreground [&_button]:bg-muted')}
         >
           {title}
         </div>,

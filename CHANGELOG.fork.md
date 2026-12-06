@@ -60,3 +60,4 @@
 - Fit view: section boxes (verse/chorus/bridge) are kept whole in one column unless that would shrink the text by more than ~15%.
 - Library: pressing down (keyboard or gamepad) with nothing focused goes straight to the song list (the last song opened, or the first) instead of the + button.
 - Merging songs always leaves ONE song. The other sheets can stay inside it as versions (new table song_versions, migration 0013): switch between them in the song's Versions row, make one the default, rename or delete. Offline reader shows the default sheet only.
+- On a song, ← → (and the pad's D-pad) step through the sections instead of changing song (LB/RB and media keys still do); a Sections group in the toolbar has previous / next section and hide-all / show-all (key X).
