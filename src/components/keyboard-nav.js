@@ -49,6 +49,37 @@ export function neighbour(active, [dx, dy], scope = document) {
   return best;
 }
 
+const JUMPS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
+
+/** One link per song row, in reading order: what Home, End, PageUp and PageDown step through. */
+function songLinks(scope = document) {
+  const seen = new Set();
+  const links = [];
+  for (const a of scope.querySelectorAll('a[href^="/songs/"]')) {
+    if (!/^\/songs\/\d+(\?.*)?$/.test(a.getAttribute('href') ?? '')) continue;
+    const row = a.closest('li, tr') ?? a;
+    if (seen.has(row) || !shown(a)) continue;
+    seen.add(row);
+    links.push(a);
+  }
+  return links;
+}
+
+/** The song link a jump key leads to, counting from the one in focus (or the one last visited). */
+export function jumpTarget(key, links, active) {
+  if (links.length === 0) return null;
+  if (key === 'Home') return links[0];
+  if (key === 'End') return links[links.length - 1];
+  const row = active?.closest?.('li, tr');
+  let at = links.findIndex((a) => a === active || (row && a.closest('li, tr') === row));
+  if (at < 0) at = links.findIndex((a) => a.closest('[data-last]') || a.hasAttribute('data-last'));
+  // A page is what fits on screen, less one so the last row you saw stays in view.
+  const page = Math.max(1, links.filter((a) => { const r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }).length - 1);
+  if (at < 0) return key === 'PageUp' ? links[0] : links[Math.min(page, links.length - 1)];
+  const next = at + (key === 'PageDown' ? page : -page);
+  return links[Math.max(0, Math.min(links.length - 1, next))];
+}
+
 function firstOnScreen(scope = document) {
   for (const el of scope.querySelectorAll(FOCUSABLE)) {
     const r = el.getBoundingClientRect();
@@ -61,6 +92,7 @@ const KEYS = [
   ['Everywhere', [
     ['↑ ↓ ← →', 'Move between controls'],
     ['Enter', 'Open or press the one in focus'],
+    ['Home  End  PgUp  PgDn', 'First / last / a page up or down of the songs in a list'],
     ['Tab', 'Next control in reading order'],
     ['/', 'Search the library (or just start typing in a song list)'],
     ['Esc', 'Close, clear the search, let go of a control'],
@@ -92,7 +124,7 @@ const KEYS = [
     ['B', 'Back, close, let go of a control'],
     ['X', 'Search; on a song, the Songs list'],
     ['Y', 'Add a song; on a song, Favourite'],
-    ['LB  RB', 'Previous / next song'],
+    ['LB  RB', 'Previous / next song; in a song list, a page up / down'],
     ['LT  RT', 'Transpose down / up'],
     ['Start', 'Start / stop scrolling'],
     ['Select', 'This list'],
@@ -138,6 +170,18 @@ export function KeyboardNav() {
         const input = [...document.querySelectorAll('input[type="search"]')].find((el) => el.offsetParent !== null && !el.disabled);
         if (input) {
           input.focus();
+          return;
+        }
+      }
+
+      // Home, End, PageUp and PageDown move through the songs of a list, not the page: the focus
+      // lands on a song, and the arrows carry on from there.
+      if (JUMPS.has(event.key) && !typing && !event.shiftKey && (!onSong || open)) {
+        const target = jumpTarget(event.key, songLinks(dialog ?? document), active);
+        if (target) {
+          event.preventDefault();
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           return;
         }
       }

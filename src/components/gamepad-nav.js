@@ -119,6 +119,11 @@ export function GamepadNav() {
           if (fresh(BUTTON.y)) shortcut(song ? 'b' : 'n');
           if (fresh(BUTTON.select)) press('?', document.body);
           if (fresh(BUTTON.start)) shortcut(' ');
+          if (!song || open) {
+            // In a list the shoulder buttons page through the songs, like PageUp and PageDown.
+            if (fresh(BUTTON.lb)) shortcut('PageUp');
+            if (fresh(BUTTON.rb)) shortcut('PageDown');
+          }
           if (song && !open) {
             if (fresh(BUTTON.lb)) press('MediaTrackPrevious', document.body);
             if (fresh(BUTTON.rb)) press('MediaTrackNext', document.body);

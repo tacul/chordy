@@ -65,3 +65,4 @@
 - Up / down arrows (and the pad's D-pad up/down) step through sections too; the right stick still scrolls.
 - Screen stays awake by default while a song is open (the bulb / W turns it off for the tab's session).
 - In a song list (library, Explore), typing starts a search: the box takes focus and the key lands in it. The keyboard "N" for add-song is gone (the pad's Y keeps it).
+- Home / End / PageUp / PageDown (and the pad's LB / RB) move the focus through the songs of a list instead of scrolling the page; the arrows carry on from there.
