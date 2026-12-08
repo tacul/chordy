@@ -62,8 +62,7 @@ const KEYS = [
     ['↑ ↓ ← →', 'Move between controls'],
     ['Enter', 'Open or press the one in focus'],
     ['Tab', 'Next control in reading order'],
-    ['/', 'Search the library'],
-    ['N', 'Add a song (from the library)'],
+    ['/', 'Search the library (or just start typing in a song list)'],
     ['Esc', 'Close, clear the search, let go of a control'],
     ['Backspace', 'Back to the library (from a song)'],
     ['?', 'This list'],
@@ -132,6 +131,17 @@ export function KeyboardNav() {
       }
       if (document.querySelector('[role="menu"], [role="listbox"]')) return;
 
+      // On any song list, typing starts a search: focus the box and let the key land in it.
+      // (Keys with their own meaning, like / and ?, were handled above; the pad's synthetic keys
+      // keep their shortcuts, and a song page keeps its single-letter shortcuts.)
+      if (!typing && !open && !onSong && event.isTrusted && event.key.length === 1 && event.key !== ' ' && event.key !== '/') {
+        const input = [...document.querySelectorAll('input[type="search"]')].find((el) => el.offsetParent !== null && !el.disabled);
+        if (input) {
+          input.focus();
+          return;
+        }
+      }
+
       if (!typing && !open && !event.shiftKey) {
         if (event.key === '/') {
           const input = document.querySelector('input[type="search"]');
@@ -142,7 +152,8 @@ export function KeyboardNav() {
           }
           return;
         }
-        if (event.key === 'n' && pathname === '/') {
+        // A typed key (not the pad's Y, which arrives as a synthetic 'n') belongs to the search box.
+        if (event.key === 'n' && pathname === '/' && !event.isTrusted) {
           event.preventDefault();
           router.push('/songs/new');
           return;

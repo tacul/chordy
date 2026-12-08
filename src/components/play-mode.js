@@ -161,7 +161,11 @@ export function PlayMode({
   const [playing, setPlaying] = useState(false);
   // Its own switch, apart from Play: working on one passage means sitting still on it, and the
   // screen must not go dark just because nothing is scrolling.
-  const [awake, setAwake] = useSessionFlag('chordy.awake');
+  // On by default while a song is open (a screen that dims mid-song is worse than the battery it
+  // saves); the bulb turns it off for the rest of the tab's session.
+  const [sleepOk, setSleepOk] = useSessionFlag('chordy.sleepok');
+  const awake = !sleepOk;
+  const toggleAwake = useCallback(() => setSleepOk((current) => !current), [setSleepOk]);
   const hydrated = useHydrated();
   // Assumed available until hydration can ask, so the button does not flash disabled on load.
   const canWake = !hydrated || 'wakeLock' in navigator;
@@ -221,7 +225,7 @@ export function PlayMode({
           beat();
           break;
         case 'w':
-          setAwake((current) => !current);
+          toggleAwake();
           break;
         case '+':
         case '=':
@@ -237,7 +241,7 @@ export function PlayMode({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [beat, nudgeSpeed, onToggleStage, onTransposeBy, setAwake]);
+  }, [beat, nudgeSpeed, onToggleStage, onTransposeBy, toggleAwake]);
 
   return (
     <nav aria-label="Play controls" className="no-print border-t border-border bg-background">
@@ -297,8 +301,8 @@ export function PlayMode({
           disabled={!canWake}
           aria-pressed={awake}
           aria-label="Keep the screen on (W)"
-          title={canWake ? 'Keep the screen on (W)' : 'This browser cannot keep the screen on'}
-          onClick={() => setAwake(!awake)}
+          title={canWake ? 'Screen stays on while you play (W)' : 'This browser cannot keep the screen on'}
+          onClick={toggleAwake}
         >
           <Lightbulb className="size-5" />
         </BarButton>

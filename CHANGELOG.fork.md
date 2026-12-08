@@ -63,3 +63,5 @@
 - On a song, ← → (and the pad's D-pad) step through the sections instead of changing song (LB/RB and media keys still do); a Sections group in the toolbar has previous / next section and hide-all / show-all (key X).
 - Enter folds / unfolds the highlighted section.
 - Up / down arrows (and the pad's D-pad up/down) step through sections too; the right stick still scrolls.
+- Screen stays awake by default while a song is open (the bulb / W turns it off for the tab's session).
+- In a song list (library, Explore), typing starts a search: the box takes focus and the key lands in it. The keyboard "N" for add-song is gone (the pad's Y keeps it).
