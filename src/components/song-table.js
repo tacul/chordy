@@ -81,8 +81,6 @@ export function SongTable({ songs, columns, columnPicker = null, sort, onSort, h
             {selecting ? <th className={cn(top, 'w-9 rounded-tl-xl border-b border-border bg-card')} /> : null}
             {columns.map((column) => {
               const active = sort?.column === column;
-              const rank = active ? 0 : (sort?.then ?? []).findIndex((step) => step.column === column) + 1;
-              const behind = rank > 0 ? sort.then[rank - 1] : null;
               return (
                 <th
                   key={column}
@@ -101,12 +99,6 @@ export function SongTable({ songs, columns, columnPicker = null, sort, onSort, h
                   >
                     <span className="truncate">{COLUMNS[column].short}</span>
                     {active ? (sort.dir === 'asc' ? <ArrowUp className="size-3 shrink-0" /> : <ArrowDown className="size-3 shrink-0" />) : null}
-                    {behind ? (
-                      <span className="flex shrink-0 items-center text-[10px] opacity-60" title={`Then by ${COLUMNS[column].label}`}>
-                        {behind.dir === 'asc' ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
-                        {rank + 1}
-                      </span>
-                    ) : null}
                   </button>
                 </th>
               );
