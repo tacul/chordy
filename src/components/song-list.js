@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { searchLyricsAction } from '@/app/songs/tools-actions';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Fuse from 'fuse.js';
 import { ArrowUp, ArrowDownUp, Check, Columns3, LayoutList, Music2, Play, Rows3, Search, Star, Table2, ListChecks } from 'lucide-react';
 import { OnlineSearch } from '@/components/online-search';
@@ -214,6 +214,19 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
   // page shows every song, so the tag filter is set aside there, and kept for the way back.
   const params = useSearchParams();
   const artist = params.get('artist')?.trim() || null;
+  const router = useRouter();
+  // `?tag=` is what a click on a tag in a row leads to: that chip is chosen, the artist narrowing and
+  // any search are set aside, and the address goes back to a plain `/`.
+  const tagParam = params.get('tag')?.trim() || null;
+  useEffect(() => {
+    if (!tagParam) return;
+    if (tagCounts.some(([name]) => name === tagParam)) {
+      setShelf(tagParam);
+      setQuery('');
+    }
+    router.replace('/');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tagParam]);
   const shelf = artist ? null : chosen === FAVOURITES ? (favourites > 0 ? FAVOURITES : null) : tagCounts.some(([name]) => name === chosen) ? chosen : null;
   const setShelf = (next) => {
     remembered = next;

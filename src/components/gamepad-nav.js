@@ -82,6 +82,7 @@ function back() {
   if (dialogOpen()) return press('Escape');
   if (onSongPage()) return idle() ? press('Backspace', document.body) : press('Escape');
   if (!idle()) return press('Escape');
+  if (location.pathname === '/' && new URLSearchParams(location.search).get('artist')) return press('Backspace', document.body);
   if (location.pathname !== '/') history.back();
 }
 

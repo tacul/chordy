@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Check, ChevronRight, Music2, Star } from 'lucide-react';
-import { TagPill } from '@/components/tag-pills';
+import { TagLink } from '@/components/tag-pills';
 import { ArtistLink } from '@/components/artist-link';
 import { cn } from '@/lib/utils';
 
@@ -32,14 +32,14 @@ export function songMeta(song, sort) {
 // A tag in a row is capped and truncated, so a long one never crowds out the rest of the row.
 const ROW_TAG = 'inline-block max-w-28 truncate leading-5';
 
-function RowTags({ tags, limit, className }) {
+function RowTags({ tags, limit, className, disabled = false }) {
   const shown = tags.slice(0, limit);
   const more = tags.length - shown.length;
 
   return (
     <span className={cn('items-center gap-1', className)}>
       {shown.map((name) => (
-        <TagPill key={name} name={name} className={ROW_TAG} />
+        <TagLink key={name} name={name} disabled={disabled} className={ROW_TAG} />
       ))}
       {more > 0 ? <span className="text-xs text-muted-foreground">+{more}</span> : null}
     </span>
@@ -114,11 +114,11 @@ export function SongRow({ song, meta, current = false, last = false, onClick, se
             <ArtistLink artist={song.artist} nested disabled={selecting} />
           </span>
           {meta ? <span className="mt-0.5 block text-xs text-muted-foreground italic @lg:hidden">{meta}</span> : null}
-          {tagged ? <RowTags tags={tags} limit={3} className="mt-1.5 flex flex-wrap @lg:hidden" /> : null}
+          {tagged ? <RowTags tags={tags} limit={3} disabled={selecting} className="mt-1.5 flex flex-wrap @lg:hidden" /> : null}
         </span>
 
         <span className="hidden shrink-0 items-center gap-3 text-xs text-muted-foreground @lg:flex">
-          {tagged ? <RowTags tags={tags} limit={2} className="flex" /> : null}
+          {tagged ? <RowTags tags={tags} limit={2} disabled={selecting} className="flex" /> : null}
           {tagged && meta ? <span aria-hidden className="h-4 w-px bg-border" /> : null}
           {meta ? <span className="italic">{meta}</span> : null}
         </span>

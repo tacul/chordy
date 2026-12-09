@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, Check, Star } from 'lucide-react';
-import { TagPill } from '@/components/tag-pills';
+import { TagLink } from '@/components/tag-pills';
 import { when } from '@/components/song-row';
 import { COLUMNS } from '@/lib/table-sort';
 import { ArtistLink } from '@/components/artist-link';
@@ -34,15 +34,15 @@ function Cell({ column, song, hydrated, selecting }) {
       );
     case 'artist':
       return (
-        <span className="block truncate text-muted-foreground">
-          <ArtistLink artist={song.artist} nested disabled={selecting} />
+        <span className="block text-muted-foreground">
+          <ArtistLink artist={song.artist} nested disabled={selecting} className="inline-block max-w-full truncate align-middle" />
         </span>
       );
     case 'tags':
       return song.tags?.length ? (
         <span className="flex items-center gap-1 overflow-hidden">
           {song.tags.slice(0, 2).map((name) => (
-            <TagPill key={name} name={name} className="inline-block max-w-24 truncate leading-5" />
+            <TagLink key={name} name={name} disabled={selecting} className="inline-block max-w-24 truncate leading-5" />
           ))}
           {song.tags.length > 2 ? <span className="text-xs text-muted-foreground">+{song.tags.length - 2}</span> : null}
         </span>

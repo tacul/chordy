@@ -118,7 +118,7 @@ const KEYS = [
     ['Tab', 'Next control in reading order'],
     ['/', 'Search the library (or just start typing in a song list)'],
     ['Esc', 'Close, clear the search, let go of a control'],
-    ['Backspace', 'Back to the library (from a song)'],
+    ['Backspace', 'Back to the library (from a song, or from one artist\'s page)'],
     ['?', 'This list'],
   ]],
   ['In a song', [
@@ -184,6 +184,13 @@ export function KeyboardNav() {
         return;
       }
       if (document.querySelector('[role="menu"], [role="listbox"]')) return;
+
+      // On one artist's page, Backspace goes back to the whole library.
+      if (event.key === 'Backspace' && !typing && !open && !event.shiftKey && pathname === '/' && new URLSearchParams(location.search).get('artist')) {
+        event.preventDefault();
+        router.push('/');
+        return;
+      }
 
       // On any song list, typing starts a search: focus the box and let the key land in it.
       // (Keys with their own meaning, like / and ?, were handled above; the pad's synthetic keys
