@@ -49,11 +49,16 @@ test('the previous order stays behind the new one', () => {
   assert.deepEqual(nextSort(third, 'key').then.map((t) => t.column), ['year', 'artist']);
 });
 
-test('nothing is kept behind a column that is nearly unique', () => {
-  // After Title there is nothing left for a later criterion to decide.
-  assert.deepEqual(nextSort(nextSort(null, 'title'), 'artist'), { column: 'artist', dir: 'asc', then: [{ column: 'title', dir: 'asc' }] });
-  assert.deepEqual(nextSort(nextSort(nextSort(null, 'key'), 'title'), 'artist').then.map((t) => t.column), ['title']);
-  // Sorting by a unique column makes what was before it pointless.
+test('nothing is kept behind the title, but dates keep what came before', () => {
+  // Added then Opened: the songs never opened stay in the order they were added.
+  assert.deepEqual(nextSort(nextSort(null, 'added'), 'opened'), { column: 'opened', dir: 'desc', then: [{ column: 'added', dir: 'desc' }] });
+  // Title A→Z is the implicit last tie-break, so it takes no place; Z→A does.
+  assert.deepEqual(nextSort(nextSort(null, 'title'), 'artist'), { column: 'artist', dir: 'asc' });
+  const zToA = nextSort(nextSort(null, 'title'), 'title');
+  assert.deepEqual(nextSort(zToA, 'artist'), { column: 'artist', dir: 'asc', then: [{ column: 'title', dir: 'desc' }] });
+  // Nothing is kept behind a title: Key, Title, Artist leaves just the artist.
+  assert.deepEqual(nextSort(nextSort(nextSort(null, 'key'), 'title'), 'artist'), { column: 'artist', dir: 'asc' });
+  // Sorting by the title makes what was before it pointless.
   assert.deepEqual(nextSort(nextSort(null, 'key'), 'title'), { column: 'title', dir: 'asc' });
 });
 
@@ -73,4 +78,14 @@ test('a saved sort is cleaned on the way back in', () => {
   assert.equal(cleanSort({ column: 'nope', dir: 'asc' }), null);
   assert.deepEqual(cleanSort({ column: 'artist', dir: 'asc', then: [{ column: 'artist', dir: 'asc' }, { column: 'x', dir: 'asc' }, { column: 'key', dir: 'desc' }] }), { column: 'artist', dir: 'asc', then: [{ column: 'key', dir: 'desc' }] });
   assert.deepEqual(cleanSort({ column: 'title', dir: 'desc' }), { column: 'title', dir: 'desc' });
+});
+
+test('songs never opened keep the order they were added in', () => {
+  const rows = [
+    { id: 1, title: 'A', createdAt: 5, viewedAt: null },
+    { id: 2, title: 'B', createdAt: 9, viewedAt: null },
+    { id: 3, title: 'C', createdAt: 1, viewedAt: 100 },
+    { id: 4, title: 'D', createdAt: 7, viewedAt: null },
+  ];
+  assert.deepEqual(ids(sortSongs(rows, { column: 'opened', dir: 'desc', then: [{ column: 'added', dir: 'desc' }] })), [3, 2, 4, 1]);
 });

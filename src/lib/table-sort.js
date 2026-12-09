@@ -24,9 +24,9 @@ const text = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }
 /** The direction a column starts in when its header is first clicked. */
 export const firstDirection = (column) => COLUMNS[column]?.first ?? 'asc';
 
-// Columns where nearly every song has its own value: sorting by one of them leaves nothing for a
-// later criterion to decide, so nothing is kept behind it.
-const UNIQUE = new Set(['title', 'added', 'opened']);
+// Only the title is close to unique: nothing is left for a later criterion to decide after it. Dates
+// are not (many songs have no "opened" yet and tie), so the order before them stays as a tie-break.
+const UNIQUE = new Set(['title']);
 const MAX_THEN = 2;
 
 /**
@@ -40,6 +40,8 @@ export function nextSort(current, column) {
   const then = [];
   for (const step of before) {
     if (step.column === column || then.some((t) => t.column === step.column)) continue;
+    // Title A→Z is already the last tie-break of every order, so it is not worth a place.
+    if (step.column === 'title' && step.dir === 'asc') break;
     then.push(step);
     if (UNIQUE.has(step.column)) break;
   }
