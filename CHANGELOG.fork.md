@@ -68,3 +68,4 @@
 - Home / End / PageUp / PageDown (and the pad's LB / RB) move the focus through the songs of a list instead of scrolling the page; the arrows carry on from there.
 - Table view: sorting by another column keeps the previous orders behind it (up to two; only the main column shows its arrow); nothing is kept behind Title (Added and Opened do keep the order before them, since many songs have no Opened date).
 - Keyboard focus in song lists: the whole row gets a soft yellow tint and, in the table, the title gets a roomier rounded box.
+- Song lists: ← → stay on the song's own line (title ↔ artist, in every view) instead of jumping to a neighbouring line; the artist gets the same rounded box and yellow row tint as the title.

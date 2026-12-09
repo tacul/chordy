@@ -25,6 +25,28 @@ function shown(el) {
 /** The control the arrow key leads to: the nearest one in that direction, preferring the same row or column. */
 export function neighbour(active, [dx, dy], scope = document) {
   const from = active.getBoundingClientRect();
+  // In a song row, left and right stay on that line (title, artist); past its ends they do nothing,
+  // rather than wandering to the nearest control on a neighbouring line.
+  const row = dx ? active.closest('tbody tr, ul li') : null;
+  if (row?.querySelector('a[href^="/songs/"]')) {
+    const mid = from.left + from.width / 2;
+    let beside = null;
+    let nearest = Infinity;
+    for (const el of row.querySelectorAll(FOCUSABLE)) {
+      if (el === active || !shown(el)) continue;
+      const r = el.getBoundingClientRect();
+      // A row that is one big link holds the artist's name: right goes into it, left comes back out.
+      let along = (r.left + r.width / 2 - mid) * dx;
+      if (dx > 0 && active.contains(el)) along = 2;
+      else if (dx < 0 && el.contains(active)) along = 2;
+      else if (el.contains(active) || active.contains(el)) continue;
+      if (along > 1 && along < nearest) {
+        beside = el;
+        nearest = along;
+      }
+    }
+    return beside;
+  }
   const cx = from.left + from.width / 2;
   const cy = from.top + from.height / 2;
   let best = null;

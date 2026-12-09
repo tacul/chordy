@@ -41,7 +41,7 @@ export function ArtistLink({ artist, nested = false, disabled = false, className
       onKeyDown={(event) => {
         if (event.key === 'Enter') go(event);
       }}
-      className={cn('relative z-10 cursor-pointer', style)}
+      className={cn('relative z-10 -mx-1.5 cursor-pointer rounded-md px-1.5 py-0.5', style)}
     >
       {label}
     </span>
