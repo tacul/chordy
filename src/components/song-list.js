@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SongRow, SongRows, songMeta } from '@/components/song-row';
 import { CompactRows, SongTable } from '@/components/song-table';
-import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, nextSort, sortSongs } from '@/lib/table-sort';
+import { COLUMNS, COLUMN_KEYS, DEFAULT_COLUMNS, cleanColumns, cleanSort, nextSort, sortSongs } from '@/lib/table-sort';
 import { artistOf } from '@/lib/display';
 import { useHydrated, useStoredChoice } from '@/lib/hooks';
 import { compareText } from '@/lib/collate';
@@ -172,7 +172,7 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
   // A column the reader clicked on; until then the Sort menu decides the order.
   const [tableSort, setTableSort] = useState(() => {
     const from = latest ?? saved;
-    return from?.tableSort && COLUMN_KEYS.includes(from.tableSort.column) && ['asc', 'desc'].includes(from.tableSort.dir) ? from.tableSort : null;
+    return cleanSort(from?.tableSort);
   });
   // Relative dates depend on the viewer's clock and timezone, which the server render cannot know.
   const hydrated = useHydrated();

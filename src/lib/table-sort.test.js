@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortSongs, nextSort, cleanColumns } from './table-sort.js';
+import { sortSongs, nextSort, cleanColumns, cleanSort } from './table-sort.js';
 
 const songs = [
   { id: 1, title: 'Beta', artist: 'Zed', year: 1999, songKey: 'Em' },
@@ -35,4 +35,42 @@ test('a header click starts a column and the next click flips it', () => {
 test('columns are cleaned: unknown dropped, title always kept, table order', () => {
   assert.deepEqual(cleanColumns(['opened', 'nope', 'key']), ['key', 'title', 'opened']);
   assert.deepEqual(cleanColumns(null), ['title']);
+});
+
+test('the previous order stays behind the new one', () => {
+  const byKey = nextSort(null, 'key');
+  const byArtist = nextSort(byKey, 'artist');
+  assert.deepEqual(byArtist, { column: 'artist', dir: 'asc', then: [{ column: 'key', dir: 'asc' }] });
+  // Flipping the main column keeps what is behind it.
+  assert.deepEqual(nextSort(byArtist, 'artist'), { column: 'artist', dir: 'desc', then: [{ column: 'key', dir: 'asc' }] });
+  // A third click keeps the two before it, and a column already behind moves to the front, not twice.
+  const third = nextSort(byArtist, 'year');
+  assert.deepEqual(third.then.map((t) => t.column), ['artist', 'key']);
+  assert.deepEqual(nextSort(third, 'key').then.map((t) => t.column), ['year', 'artist']);
+});
+
+test('nothing is kept behind a column that is nearly unique', () => {
+  // After Title there is nothing left for a later criterion to decide.
+  assert.deepEqual(nextSort(nextSort(null, 'title'), 'artist'), { column: 'artist', dir: 'asc', then: [{ column: 'title', dir: 'asc' }] });
+  assert.deepEqual(nextSort(nextSort(nextSort(null, 'key'), 'title'), 'artist').then.map((t) => t.column), ['title']);
+  // Sorting by a unique column makes what was before it pointless.
+  assert.deepEqual(nextSort(nextSort(null, 'key'), 'title'), { column: 'title', dir: 'asc' });
+});
+
+test('songs are ordered by the main column, then by the ones behind it', () => {
+  const rows = [
+    { id: 1, title: 'A', artist: 'Zed', songKey: 'Em' },
+    { id: 2, title: 'B', artist: 'Zed', songKey: 'C' },
+    { id: 3, title: 'C', artist: 'Amy', songKey: 'Em' },
+    { id: 4, title: 'D', artist: 'Amy', songKey: null },
+  ];
+  assert.deepEqual(ids(sortSongs(rows, { column: 'artist', dir: 'asc', then: [{ column: 'key', dir: 'asc' }] })), [3, 4, 2, 1]);
+  assert.deepEqual(ids(sortSongs(rows, { column: 'artist', dir: 'asc', then: [{ column: 'key', dir: 'desc' }] })), [3, 4, 1, 2]);
+});
+
+test('a saved sort is cleaned on the way back in', () => {
+  assert.equal(cleanSort(null), null);
+  assert.equal(cleanSort({ column: 'nope', dir: 'asc' }), null);
+  assert.deepEqual(cleanSort({ column: 'artist', dir: 'asc', then: [{ column: 'artist', dir: 'asc' }, { column: 'x', dir: 'asc' }, { column: 'key', dir: 'desc' }] }), { column: 'artist', dir: 'asc', then: [{ column: 'key', dir: 'desc' }] });
+  assert.deepEqual(cleanSort({ column: 'title', dir: 'desc' }), { column: 'title', dir: 'desc' });
 });
