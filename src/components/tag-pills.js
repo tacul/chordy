@@ -1,7 +1,8 @@
 'use client';
 
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { tagColor } from '@/lib/tag-color';
+import { noteForward } from '@/lib/back';
 import { cn } from '@/lib/utils';
 
 export function TagPill({ name, className }) {
@@ -28,13 +29,12 @@ export const tagHref = (name) => `/?tag=${encodeURIComponent(name)}`;
  */
 export function TagLink({ name, disabled = false, className }) {
   const router = useRouter();
-  const pathname = usePathname();
   if (disabled) return <TagPill name={name} className={className} />;
   const go = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    // Already in the library the filter replaces the page instead of stacking another one.
-    (pathname === '/' ? router.replace : router.push)(tagHref(name));
+    noteForward(tagHref(name));
+    router.push(tagHref(name));
   };
   return (
     <span

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { noteForward } from '@/lib/back';
 import { cn } from '@/lib/utils';
 
 /** The library filtered to one artist. */
@@ -22,7 +23,7 @@ export function ArtistLink({ artist, nested = false, disabled = false, className
   const style = cn('underline-offset-2 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:underline focus-visible:outline-none', className);
   if (!nested) {
     return (
-      <Link href={artistHref(name)} prefetch={false} title={title} className={style}>
+      <Link href={artistHref(name)} prefetch={false} title={title} className={style} onClick={() => noteForward(artistHref(name))}>
         {label}
       </Link>
     );
@@ -30,6 +31,7 @@ export function ArtistLink({ artist, nested = false, disabled = false, className
   const go = (event) => {
     event.preventDefault();
     event.stopPropagation();
+    noteForward(artistHref(name));
     router.push(artistHref(name));
   };
   return (

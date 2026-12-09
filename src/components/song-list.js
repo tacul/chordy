@@ -215,22 +215,18 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
   const params = useSearchParams();
   const artist = params.get('artist')?.trim() || null;
   const router = useRouter();
-  // `?tag=` is what a click on a tag in a row leads to: that chip is chosen, the artist narrowing and
-  // any search are set aside, and the address goes back to a plain `/`.
+  // `?tag=` is what a click on a tag in a row leads to. It lives in the address, so Back (or
+  // Backspace) returns to the view before it; a chip clicked later takes over and clears it.
   const tagParam = params.get('tag')?.trim() || null;
   useEffect(() => {
-    if (!tagParam) return;
-    if (tagCounts.some(([name]) => name === tagParam)) {
-      setShelf(tagParam);
-      setQuery('');
-    }
-    router.replace('/');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (tagParam) setQuery('');
   }, [tagParam]);
-  const shelf = artist ? null : chosen === FAVOURITES ? (favourites > 0 ? FAVOURITES : null) : tagCounts.some(([name]) => name === chosen) ? chosen : null;
+  const urlTag = !artist && tagParam && tagCounts.some(([name]) => name === tagParam) ? tagParam : null;
+  const shelf = artist ? null : urlTag ? urlTag : chosen === FAVOURITES ? (favourites > 0 ? FAVOURITES : null) : tagCounts.some(([name]) => name === chosen) ? chosen : null;
   const setShelf = (next) => {
     remembered = next;
     choose(next);
+    if (tagParam) router.replace('/');
   };
   const columnPicker = (
         <DropdownMenu>
@@ -402,6 +398,35 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
     <section aria-label="Library" className="space-y-4">
       {showContinue && recent ? <Continue song={recent} /> : null}
 
+      {!artist && (tagCounts.length > 0 || favourites > 0) ? (
+        // Every chip in view, wrapping onto as many rows as it takes, at every width.
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 py-0.5">
+          <Chip active={shelf === null} onClick={() => setShelf(null)} colors={NEUTRAL} count={songs.length}>
+            All
+          </Chip>
+          {favourites > 0 ? (
+            <Chip active={shelf === FAVOURITES} onClick={() => toggle(FAVOURITES)} colors={NEUTRAL} count={favourites}>
+              <Star className={cn('size-3', shelf === FAVOURITES ? 'fill-current' : 'fill-brand text-brand')} aria-hidden />
+              Favourites
+            </Chip>
+          ) : null}
+          {tagCounts.map(([name, count]) => (
+            <Chip
+              key={name}
+              active={shelf === name}
+              onClick={() => toggle(name)}
+              colors={{ tint: tagColor(name), solid: tagColorSelected(name) }}
+              count={count}
+            >
+              {name}
+            </Chip>
+          ))}
+          {/* Takes the last row's spare width, so a few chips left over keep their own size
+              instead of stretching across it. The margin cancels the gap before it. */}
+          <span aria-hidden className="-ml-2 h-0 basis-0 grow-[999]" />
+        </div>
+      ) : null}
+
       <div className="flex items-center gap-2">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
           <Search className="size-4 shrink-0 text-muted-foreground" />
@@ -479,34 +504,6 @@ export function SongList({ songs, showContinue = false, saved: savedProp = null,
         </DropdownMenu>
       </div>
 
-      {!artist && (tagCounts.length > 0 || favourites > 0) ? (
-        // Every chip in view, wrapping onto as many rows as it takes, at every width.
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 py-0.5">
-          <Chip active={shelf === null} onClick={() => setShelf(null)} colors={NEUTRAL} count={songs.length}>
-            All
-          </Chip>
-          {favourites > 0 ? (
-            <Chip active={shelf === FAVOURITES} onClick={() => toggle(FAVOURITES)} colors={NEUTRAL} count={favourites}>
-              <Star className={cn('size-3', shelf === FAVOURITES ? 'fill-current' : 'fill-brand text-brand')} aria-hidden />
-              Favourites
-            </Chip>
-          ) : null}
-          {tagCounts.map(([name, count]) => (
-            <Chip
-              key={name}
-              active={shelf === name}
-              onClick={() => toggle(name)}
-              colors={{ tint: tagColor(name), solid: tagColorSelected(name) }}
-              count={count}
-            >
-              {name}
-            </Chip>
-          ))}
-          {/* Takes the last row's spare width, so a few chips left over keep their own size
-              instead of stretching across it. The margin cancels the gap before it. */}
-          <span aria-hidden className="-ml-2 h-0 basis-0 grow-[999]" />
-        </div>
-      ) : null}
 
       {selecting ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -70,3 +70,5 @@
 - Keyboard focus in song lists: the whole row gets a soft yellow tint and, in the table, the title gets a roomier rounded box.
 - Song lists: ← → stay on the song's own line (title ↔ artist, in every view) instead of jumping to a neighbouring line; the artist gets the same rounded box and yellow row tint as the title.
 - Tags in a song row are links now: a click (or Enter, reached with →) shows only that tag's songs (`/?tag=`, cleared from the address afterwards). Backspace on one artist's page goes back to the whole library. The artist's focus box is no longer clipped in the table.
+- Backspace on an artist or tag page is Back (client-side, no reload; \`lib/back.js\` notes where a tag/artist link led and uses router.back(), otherwise goes to the library). A tag filter from a row lives in the address (`/?tag=`), so Back undoes it; clicking a chip clears it.
+- Library: the tag chips sit above the search box, and ↓ from the search box goes straight to the first song (↑ from the first song comes back to the box).

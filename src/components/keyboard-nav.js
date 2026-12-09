@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { goBack } from '@/lib/back';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 /** Anything can open the shortcuts sheet by dispatching this on `window`. */
@@ -118,7 +119,7 @@ const KEYS = [
     ['Tab', 'Next control in reading order'],
     ['/', 'Search the library (or just start typing in a song list)'],
     ['Esc', 'Close, clear the search, let go of a control'],
-    ['Backspace', 'Back to the library (from a song, or from one artist\'s page)'],
+    ['Backspace', 'Back to the library (from a song, or from an artist or tag page)'],
     ['?', 'This list'],
   ]],
   ['In a song', [
@@ -185,11 +186,14 @@ export function KeyboardNav() {
       }
       if (document.querySelector('[role="menu"], [role="listbox"]')) return;
 
-      // On one artist's page, Backspace goes back to the whole library.
-      if (event.key === 'Backspace' && !typing && !open && !event.shiftKey && pathname === '/' && new URLSearchParams(location.search).get('artist')) {
-        event.preventDefault();
-        router.push('/');
-        return;
+      // On a filtered library (one artist, one tag reached from a row), Backspace is Back.
+      if (event.key === 'Backspace' && !typing && !open && !event.shiftKey && pathname === '/') {
+        const query = new URLSearchParams(location.search);
+        if (query.get('artist') || query.get('tag')) {
+          event.preventDefault();
+          goBack(router);
+          return;
+        }
       }
 
       // On any song list, typing starts a search: focus the box and let the key land in it.
@@ -257,7 +261,17 @@ export function KeyboardNav() {
         idle && pathname === '/' && !dialog && direction[1] > 0
           ? [...scope.querySelectorAll('[data-last] a[href], tbody tr a[href], ul li a[href^="/songs/"]')].find(shown)
           : null;
-      const target = listStart ?? (idle ? firstOnScreen(scope) : neighbour(active, direction, scope));
+      // Down from the search box goes straight to the list, not to the column headings in between.
+      const fromSearch =
+        !dialog && direction[1] > 0 && active?.matches?.('input[type="search"]') ? songLinks(scope)[0] ?? null : null;
+      // And up from the first song comes back to it.
+      const toSearch = (() => {
+        if (dialog || direction[1] >= 0 || !active?.matches?.('a[href^="/songs/"]')) return null;
+        const links = songLinks(scope);
+        if (links[0] !== active) return null;
+        return [...scope.querySelectorAll('input[type="search"]')].find(shown) ?? null;
+      })();
+      const target = fromSearch ?? toSearch ?? listStart ?? (idle ? firstOnScreen(scope) : neighbour(active, direction, scope));
       if (!target) return;
       event.preventDefault();
       target.focus({ preventScroll: true });
