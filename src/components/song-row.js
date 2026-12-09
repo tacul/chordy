@@ -78,7 +78,7 @@ export function SongRow({ song, meta, current = false, last = false, onClick, se
         {...wrapperProps}
         aria-current={current ? 'page' : undefined}
         className={cn(
-          'flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:bg-accent @lg:px-4',
+          'flex min-h-[4.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] @lg:px-4',
           (current || selected) && 'bg-accent',
           last && 'relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-brand bg-accent',
         )}

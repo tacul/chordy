@@ -27,7 +27,7 @@ function Cell({ column, song, hydrated, selecting }) {
           href={`/songs/${song.id}`}
           prefetch={false}
           // The link covers the whole row, so any part of it opens the song.
-          className="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline"
+          className="-mx-1.5 block truncate rounded-md px-1.5 py-0.5 font-medium outline-none after:absolute after:inset-0 after:rounded-none focus-visible:underline"
         >
           {song.title}
         </Link>
@@ -114,7 +114,7 @@ export function SongTable({ songs, columns, columnPicker = null, sort, onSort, h
                 key={song.id}
                 onClick={selecting ? () => onToggle(song.id) : undefined}
                 data-last={String(song.id) === last || undefined}
-                className={cn('relative border-b border-border last:border-b-0 hover:bg-accent', selecting && 'cursor-pointer', (selected || String(song.id) === last) && 'bg-accent', String(song.id) === last && 'shadow-[inset_3px_0_0_0_var(--color-brand)]')}
+                className={cn('relative border-b border-border last:border-b-0 hover:bg-accent has-[a:focus-visible]:bg-[color-mix(in_srgb,var(--brand)_16%,transparent)]', selecting && 'cursor-pointer', (selected || String(song.id) === last) && 'bg-accent', String(song.id) === last && 'shadow-[inset_3px_0_0_0_var(--color-brand)]')}
               >
                 {selecting ? (
                   <td className="px-2">
@@ -159,7 +159,7 @@ export function CompactRows({ songs, selecting, picked, onToggle, last = null })
             {song.favourite ? <Star className="size-3.5 shrink-0 fill-brand text-brand" aria-label="Favourite" /> : null}
           </>
         );
-        const cls = cn('flex h-9 w-full items-center gap-2 px-3 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent', (selected || String(song.id) === last) && 'bg-accent');
+        const cls = cn('flex h-9 w-full items-center gap-2 px-3 text-left text-sm outline-none hover:bg-accent focus-visible:bg-[color-mix(in_srgb,var(--brand)_16%,transparent)]', (selected || String(song.id) === last) && 'bg-accent');
         return (
           <li key={song.id} data-last={String(song.id) === last || undefined} className={String(song.id) === last ? 'shadow-[inset_3px_0_0_0_var(--color-brand)]' : undefined}>
             {selecting ? (

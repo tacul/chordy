@@ -67,3 +67,4 @@
 - In a song list (library, Explore), typing starts a search: the box takes focus and the key lands in it. The keyboard "N" for add-song is gone (the pad's Y keeps it).
 - Home / End / PageUp / PageDown (and the pad's LB / RB) move the focus through the songs of a list instead of scrolling the page; the arrows carry on from there.
 - Table view: sorting by another column keeps the previous orders behind it (up to two; only the main column shows its arrow); nothing is kept behind Title (Added and Opened do keep the order before them, since many songs have no Opened date).
+- Keyboard focus in song lists: the whole row gets a soft yellow tint and, in the table, the title gets a roomier rounded box.
