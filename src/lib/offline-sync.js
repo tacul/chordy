@@ -55,6 +55,7 @@ async function once(force) {
     syncedAt: Date.now(),
     count: data.ids.length,
     notation: data.notation,
+    accidental: data.accidental,
     layout: data.layout ?? null,
     format: FORMAT,
   });

@@ -62,6 +62,7 @@ function Reader({ id, songs, meta, onBack }) {
         songs={songs}
         versions={[]}
         notation={meta?.notation === 'latin' ? 'latin' : 'american'}
+        accidental={meta?.accidental}
         offline
       />
     </Suspense>

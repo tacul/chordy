@@ -19,6 +19,8 @@ export const SETTINGS = {
   'ui.continue': { type: 'bool', default: false },
   // How chords are written on a song: 'american' (C D E) or 'latin' (Do Re Mi).
   'ui.notation': { type: 'text', default: 'american', max: 10 },
+  // How black-key chords are written: 'auto' (as the sheet is), 'flat' (Bb) or 'sharp' (A#).
+  'ui.accidental': { type: 'text', default: 'auto', max: 10 },
   // The library's own layout, kept per account so the installed app and every device start the
   // same: JSON { sort, view, columns, tag }.
   'ui.list': { type: 'text', default: '', max: 1500 },

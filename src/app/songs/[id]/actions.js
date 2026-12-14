@@ -4,6 +4,7 @@ import { refresh, revalidatePath } from 'next/cache';
 import { requireUserId } from '@/lib/session';
 import { saveSettings } from '@/lib/settings';
 import { NOTATIONS } from '@/lib/notation';
+import { ACCIDENTALS } from '@/lib/chords/parse';
 import { makeDefault, removeVersion, renameVersion } from '@/lib/song-versions';
 import { setBpm, setMetronome, setScrollSpeed, setTranspose, toggleFavourite } from '@/lib/songs';
 
@@ -16,6 +17,12 @@ export async function saveNotation(value) {
   const userId = await requireUserId();
   if (!NOTATIONS.includes(value)) return;
   saveSettings(userId, { 'ui.notation': value });
+}
+
+export async function saveAccidental(value) {
+  const userId = await requireUserId();
+  if (!ACCIDENTALS.includes(value)) return;
+  saveSettings(userId, { 'ui.accidental': value });
 }
 
 export async function saveScrollSpeed(id, speed) {

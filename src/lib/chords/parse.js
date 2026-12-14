@@ -62,23 +62,31 @@ function formatChord(chord) {
   return chord.root + chord.suffix + (chord.bass ? `/${chord.bass}` : '');
 }
 
-function shift(note, semitones) {
-  return ROOT_SPELLING[(((PITCH[note] + semitones) % 12) + 12) % 12];
+// 'flat' and 'sharp' force how every black-key note is written; anything else keeps the default above.
+export const ACCIDENTALS = ['auto', 'flat', 'sharp'];
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const spelling = (accidental) => (accidental === 'flat' ? FLATS : accidental === 'sharp' ? SHARPS : ROOT_SPELLING);
+
+function shift(note, semitones, accidental) {
+  return spelling(accidental)[(((PITCH[note] + semitones) % 12) + 12) % 12];
 }
 
-function transposeChord(chord, semitones) {
-  if (!semitones) return chord;
+function transposeChord(chord, semitones, accidental) {
+  const forced = accidental === 'flat' || accidental === 'sharp';
+  if (!semitones && !forced) return chord;
   return {
-    root: shift(chord.root, semitones),
+    root: shift(chord.root, semitones, accidental),
     suffix: chord.suffix,
-    bass: chord.bass ? shift(chord.bass, semitones) : null,
+    bass: chord.bass ? shift(chord.bass, semitones, accidental) : null,
   };
 }
 
-export function transposeName(token, semitones) {
+/** `accidental` ('flat' | 'sharp') re-spells the result, even with no transposition. */
+export function transposeName(token, semitones, accidental = null) {
   const chord = parseChord(token);
   if (!chord) return token;
-  return formatChord(transposeChord(chord, semitones));
+  return formatChord(transposeChord(chord, semitones, accidental));
 }
 
 export function pitchOf(note) {

@@ -4,6 +4,7 @@ import { SongActions } from '@/components/song-actions';
 import { TagPills } from '@/components/tag-pills';
 import { ArtistLink } from '@/components/artist-link';
 import { transposeName } from '@/lib/chords/parse';
+import { useAccidental } from '@/components/notation-context';
 
 /**
  * What a song is, and how it will be played, set before you start. Who and what at the top; what
@@ -26,6 +27,7 @@ export function SongCard({
   // The fitted sheet keeps these in its own toolbar, so the card leaves them out.
   slim = false,
 }) {
+  const accidental = useAccidental();
   const facts = [
     song.capo ? (
       <>
@@ -82,7 +84,7 @@ export function SongCard({
               {/* The key is a control below; only paper, which has no controls, needs it in words. */}
               {song.songKey ? (
                 <span className="hidden print:inline">
-                  Key <b className="font-semibold">{transposeName(song.songKey, transpose)}</b>
+                  Key <b className="font-semibold">{transposeName(song.songKey, transpose, accidental)}</b>
                 </span>
               ) : null}
               {facts.map((fact, index) => (

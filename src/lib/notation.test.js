@@ -25,3 +25,20 @@ test('chords far apart keep their columns', () => {
   const [line] = notateSheet(tokenizeSheet('G         C\nhola mundo bello'), 'latin');
   assert.deepEqual(line.tokens.map((t) => t.column), [0, 10]);
 });
+
+import { transposeName } from './chords/parse.js';
+import { transposeSheet } from './sheet/transpose.js';
+
+test('flats or sharps are forced, with or without transposing', () => {
+  assert.equal(transposeName('A#m7/D#', 0, 'flat'), 'Bbm7/Eb');
+  assert.equal(transposeName('Bb', 0, 'sharp'), 'A#');
+  assert.equal(transposeName('C', 1, 'flat'), 'Db');
+  assert.equal(transposeName('C', 1, 'sharp'), 'C#');
+  assert.equal(transposeName('Bb', 0), 'Bb');
+  assert.equal(transposeName('C', 1), 'C#');
+  assert.equal(transposeName('hola', 0, 'flat'), 'hola');
+  assert.equal(transposeName('E#', 0, 'flat'), 'F');
+  const [line] = transposeSheet(tokenizeSheet('A#   D#\nla la'), 0, 'flat');
+  assert.deepEqual(line.tokens.map((t) => t.text), ['Bb', 'Eb']);
+  assert.equal(line.tokens[1].column, 5);
+});

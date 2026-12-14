@@ -6,7 +6,7 @@ import { transposeSheet } from '@/lib/sheet/transpose';
 import { sectionKind } from '@/lib/sheet/sections';
 import { pairLine, wordsOf } from '@/lib/sheet/pair';
 import { notateSheet } from '@/lib/notation';
-import { useNotation } from '@/components/notation-context';
+import { useAccidental, useNotation } from '@/components/notation-context';
 import { ChordDialog } from '@/components/chord-dialog';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -127,9 +127,10 @@ export function SheetView({
   const select = onChord ?? setChord;
 
   const notation = useNotation();
+  const accidental = useAccidental();
   const lines = useMemo(
-    () => notateSheet(transposeSheet(tokenizeSheet(body), transpose), notation),
-    [body, transpose, notation],
+    () => notateSheet(transposeSheet(tokenizeSheet(body), transpose, accidental), notation),
+    [body, transpose, notation, accidental],
   );
 
   // Pairing a chord with the lyric fragment beneath it is what allows a row to reflow,

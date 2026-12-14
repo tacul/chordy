@@ -8,6 +8,11 @@ export const NotationContext = createContext('american');
 
 export const useNotation = () => useContext(NotationContext);
 
+// 'flat' or 'sharp' when the user fixed how black-key notes are written; null leaves the sheet as is.
+export const AccidentalContext = createContext(null);
+
+export const useAccidental = () => useContext(AccidentalContext);
+
 /** A function that relabels a chord name for display. */
 export function useChordLabel() {
   const notation = useContext(NotationContext);

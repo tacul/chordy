@@ -26,8 +26,8 @@ import { CollapsibleCard } from '@/components/collapsible-card';
 import { siteConfig } from '@/components/config';
 import { tokenizeSheet, sheetChords } from '@/lib/sheet/tokenize';
 import { transposeSheet } from '@/lib/sheet/transpose';
-import { saveBpm, saveMetronome, saveNotation, saveScrollSpeed, saveTranspose } from '@/app/songs/[id]/actions';
-import { NotationContext } from '@/components/notation-context';
+import { saveAccidental, saveBpm, saveMetronome, saveNotation, saveScrollSpeed, saveTranspose } from '@/app/songs/[id]/actions';
+import { AccidentalContext, NotationContext } from '@/components/notation-context';
 import { chordLabel } from '@/lib/notation';
 import { DEFAULT_BPM, DEFAULT_PRESET, PRESETS, isSilent, parsePattern, patternLabel, serialisePattern } from '@/lib/metronome';
 import { initialSpeed } from '@/lib/scroll-speed';
@@ -105,7 +105,7 @@ function saveFolds(id, length, indexes, offline) {
   }).catch(() => {});
 }
 
-export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american', folds: savedFolds = null, sheets = [], viewing = null, defaultSheet = null, offline = false }) {
+export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [], setlist = null, notation: savedNotation = 'american', accidental: savedAccidental = 'auto', folds: savedFolds = null, sheets = [], viewing = null, defaultSheet = null, offline = false }) {
   // Offline, the same page runs from the copy on the device: nothing is sent to the server, and a move
   // to another song is handed to the offline reader (which asks to be told) instead of the router.
   const remote = (call) => (offline ? Promise.resolve() : call());
@@ -123,6 +123,14 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
     const next = notation === 'latin' ? 'american' : 'latin';
     setNotation(next);
     remote(() => saveNotation(next)).catch(() => {});
+  };
+  // Flats or sharps: also the user's, not the song's. Until they pick one, the sheet is left as it is.
+  const [accidentalPref, setAccidentalPref] = useState(savedAccidental === 'flat' || savedAccidental === 'sharp' ? savedAccidental : 'auto');
+  const accidental = accidentalPref === 'auto' ? null : accidentalPref;
+  const switchAccidental = () => {
+    const next = accidentalPref === 'flat' ? 'sharp' : 'flat';
+    setAccidentalPref(next);
+    remote(() => saveAccidental(next)).catch(() => {});
   };
   const narrow = useMediaQuery('(max-width: 639px)');
   const defaultFontSize = narrow ? 0.9375 : 1.0625;
@@ -247,8 +255,8 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   // The list mirrors what is on screen, so a transposed song lists the chords you are
   // actually playing rather than the ones as written.
   const chords = useMemo(
-    () => sheetChords(transposeSheet(tokenizeSheet(song.body), transpose)),
-    [song.body, transpose],
+    () => sheetChords(transposeSheet(tokenizeSheet(song.body), transpose, accidental)),
+    [song.body, transpose, accidental],
   );
 
   // A quiet capo suggestion, only when the shapes are mostly barre chords and a capo would open them.
@@ -273,13 +281,26 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
   const panelProps = (name) => ({ open: panel === name, onOpenChange: (open) => setPanel(open ? name : null) });
 
   const transposeControl = (
-    <Transpose
-      songKey={song.songKey}
-      transpose={transpose}
-      limit={TRANSPOSE_LIMIT}
-      onBy={shift}
-      onReset={() => setTranspose(0)}
-    />
+    <span className="inline-flex items-center gap-1.5">
+      <Transpose
+        songKey={song.songKey}
+        transpose={transpose}
+        limit={TRANSPOSE_LIMIT}
+        accidental={accidental}
+        onBy={shift}
+        onReset={() => setTranspose(0)}
+      />
+      <button
+        type="button"
+        onClick={switchAccidental}
+        data-shortcut="accidental"
+        title={accidental === 'flat' ? 'Written with flats: switch to sharps' : accidental === 'sharp' ? 'Written with sharps: switch to flats' : 'Switch the black-key chords to flats'}
+        aria-label={`Accidentals: ${accidental === 'flat' ? 'flats' : accidental === 'sharp' ? 'sharps' : 'as written'}. Switch to ${accidental === 'flat' ? 'sharps' : 'flats'}`}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-input bg-card font-mono text-[15px] font-semibold text-chord hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        {accidental === 'flat' ? '♭' : accidental === 'sharp' ? '♯' : <span className="text-[13px] tracking-tighter">♯♭</span>}
+      </button>
+    </span>
   );
   const metronomeControl = <MetronomeSettings label={patternLabel(pattern)} tempo={tempo} onOpen={() => setPanel('metronome')} />;
   // The capo, where the song has one, sits beside the key: it is part of how the song is played.
@@ -529,6 +550,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
 
   return (
     <NotationContext.Provider value={notation}>
+    <AccidentalContext.Provider value={accidental}>
     <div data-song-page className="flex flex-1 flex-col">
       <div className="flex-1">
         <div className={cn('mx-auto w-full', fitted ? 'max-w-none px-3 pt-2 pb-2' : 'max-w-3xl px-4 pt-4 pb-10 lg:pt-6')}>
@@ -649,6 +671,7 @@ export function SongSheet({ song: baseSong, shapes, prefs, songs, versions = [],
         onToggle={toggleMetronome}
       />
     </div>
+    </AccidentalContext.Provider>
     </NotationContext.Provider>
   );
 }

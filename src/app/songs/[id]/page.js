@@ -54,6 +54,7 @@ export default async function SongPage({ params, searchParams }) {
       prefs={chordPrefs(song.id)}
       songs={songs}
       notation={getSetting(userId, 'ui.notation')}
+      accidental={getSetting(userId, 'ui.accidental')}
       folds={foldsOf(getSetting(userId, 'ui.folds'), song.id)}
       versions={versionsOf(song, songs).map(({ id, title, songKey, capo, createdAt }) => ({ id, title, songKey, capo, createdAt }))}
     />

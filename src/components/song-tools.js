@@ -30,8 +30,8 @@ function Step({ label, shortcut, ...props }) {
  * reset button that would push everything after it sideways. Tapping the key goes back to the
  * original.
  */
-export function Transpose({ songKey, transpose, limit, onBy, onReset }) {
-  const resulting = songKey ? transposeName(songKey, transpose) : null;
+export function Transpose({ songKey, transpose, limit, accidental = null, onBy, onReset }) {
+  const resulting = songKey ? transposeName(songKey, transpose, accidental) : null;
   const offset = transpose > 0 ? `+${transpose}` : String(transpose);
 
   return (
